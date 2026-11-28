@@ -91,6 +91,7 @@ class companyController {
         {
           id: existing._id,
           email: email,
+          role : existing.role
         },
         process.env.JWT_SECRET_KEY,
         { expiresIn: "1d" },
@@ -102,6 +103,7 @@ class companyController {
         data: {
           id: existing._id,
           email: email,
+          role : existing.role
         },
         token: token,
       });

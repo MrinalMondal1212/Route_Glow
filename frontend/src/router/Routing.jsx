@@ -7,6 +7,8 @@ import PassengerDetails from "../components/PassengerDetails";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import CompanyRegister from "../pages/CompanyRegister";
+import CompanyDashboard from "@/pages/company/CompanyDashboard";
+import AdminDashboard from "@/pages/admin/AdminDashboard";
 
 const Routing = createBrowserRouter([
   {
@@ -15,33 +17,43 @@ const Routing = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <Home />
+        element: <Home />,
       },
       {
         path: "buses",
-        element : <ExploreBuses/>
+        element: <ExploreBuses />,
       },
       {
         path: "select-seats",
-        element : <SelectSeats/>
+        element: <SelectSeats />,
       },
       {
         path: "passenger-details",
-        element : <PassengerDetails/>
-      }
+        element: <PassengerDetails />,
+      },
     ],
   },
   {
     path: "/login",
-    element : <LoginPage/>
+    element: <LoginPage />,
   },
   {
     path: "/register",
-    element : <RegisterPage/>
+    element: <RegisterPage />,
   },
   {
     path: "/company-register",
-    element : <CompanyRegister/>
+    element: <CompanyRegister />,
+  },
+  // company dashboard
+  {
+    path: "/company/dashboard",
+    element: <CompanyDashboard />,
+  },
+  // admin dashboard
+  {
+    path: "/admin/dashboard",
+    element: <AdminDashboard />,
   },
 ]);
 

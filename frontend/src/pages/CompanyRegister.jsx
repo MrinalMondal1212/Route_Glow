@@ -1,5 +1,5 @@
 
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BusFront,
@@ -13,8 +13,50 @@ import {
   ShieldCheck,
   FileText,
 } from "lucide-react";
+import * as yup from "yup"
+import { yupResolver } from "@hookform/resolvers/yup";
+import toast from "react-hot-toast";
+import { useForm } from "react-hook-form";
+import api from "@/services/api";
+const registerSchema = yup.object({
+  companyName: yup.string().trim().required("Company Name is requrired"),
+  email : yup.string().email("Pls write a proper email").required("Email  is requrired"),
+  registrationNumber: yup.string().required("Registration Number is requrired"),
+  password : yup.string().min(5,"password should be minimum 5").required("password is required")
 
+})
 const CompanyRegister = () => {
+  const [successMessage, setsuccessMessage] = useState()
+  const [apierror, setapiError] = useState()
+
+  //setup react hook form
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
+    resolver: yupResolver(registerSchema),
+    defaultValues: {
+      companyName: "",
+      email: "",
+      registrationNumber: "",
+      password : ""
+    }
+  })
+  //submit register state
+  const onSubmit = async (formData) => {
+    try {
+      (setapiError(""), setsuccessMessage(""))
+      const response = await api.post("/company/sign-up", formData)
+      setsuccessMessage(response.data.message)
+      toast.success("Company register successfull wait for admin approval")
+      reset()
+      
+    } catch (error) {
+      setapiError(
+        error.response?.data?.message || 
+        "Registration failed . pls try again later"
+      )
+      
+    }
+  }
+  
   return (
     <div className="min-h-screen bg-[#020617] flex items-center justify-center px-4 py-12 relative overflow-hidden">
 
@@ -115,7 +157,7 @@ const CompanyRegister = () => {
               Join RouteGlow and start managing your bus services online.
             </p>
 
-            <form className="space-y-5">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
 
               {/* Company Name */}
               <div>
@@ -126,13 +168,19 @@ const CompanyRegister = () => {
                   <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={19} />
                   <input
                     type="text"
+                    {...register("companyName")}
                     placeholder="Enter company name"
                     className="w-full h-13 bg-[#111B30] border border-white/10 rounded-xl pl-12 pr-4 text-white placeholder-gray-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
+                {
+                  errors.companyName && (
+                    <p className="text-red-500 text-xs">{errors.companyName}</p>
+                  )
+                }
               </div>
 
-              {/* Contact Person */}
+              {/* Contact Person
               <div>
                 <label className="block text-gray-300 text-sm font-medium mb-2">
                   Owner / Contact Person
@@ -145,7 +193,7 @@ const CompanyRegister = () => {
                     className="w-full h-13 bg-[#111B30] border border-white/10 rounded-xl pl-12 pr-4 text-white placeholder-gray-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
-              </div>
+              </div> */}
 
               {/* Email */}
               <div>
@@ -156,14 +204,20 @@ const CompanyRegister = () => {
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={19} />
                   <input
                     type="email"
+                    {...register("email")}
                     placeholder="Enter business email"
                     className="w-full h-13 bg-[#111B30] border border-white/10 rounded-xl pl-12 pr-4 text-white placeholder-gray-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
+                 {
+                  errors.email && (
+                    <p className="text-red-500 text-xs">{errors.email}</p>
+                  )
+                }
               </div>
 
               {/* Phone */}
-              <div>
+              {/* <div>
                 <label className="block text-gray-300 text-sm font-medium mb-2">
                   Contact Number
                 </label>
@@ -171,14 +225,20 @@ const CompanyRegister = () => {
                   <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={19} />
                   <input
                     type="tel"
+                    {...register("phone")}
                     placeholder="Enter contact number"
                     className="w-full h-13 bg-[#111B30] border border-white/10 rounded-xl pl-12 pr-4 text-white placeholder-gray-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
-              </div>
+                 {
+                  errors.message && (
+                    <p className="text-red-500 text-xs">{errors.phone}</p>
+                  )
+                }
+              </div> */}
 
               {/* Company Address */}
-              <div>
+              {/* <div>
                 <label className="block text-gray-300 text-sm font-medium mb-2">
                   Company Address
                 </label>
@@ -190,21 +250,27 @@ const CompanyRegister = () => {
                     className="w-full bg-[#111B30] border border-white/10 rounded-xl pl-12 pr-4 py-3 text-white placeholder-gray-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition resize-none"
                   ></textarea>
                 </div>
-              </div>
+              </div> */}
 
               {/* Registration Number */}
               <div>
                 <label className="block text-gray-300 text-sm font-medium mb-2">
-                  Company Registration Number (Optional)
+                  Company Registration Number 
                 </label>
                 <div className="relative">
                   <FileText className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={19} />
                   <input
                     type="text"
+                    {...register("registrationNumber")}
                     placeholder="Enter registration number"
                     className="w-full h-13 bg-[#111B30] border border-white/10 rounded-xl pl-12 pr-4 text-white placeholder-gray-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
+                 {
+                  errors.registrationNumber && (
+                    <p className="text-red-500 text-xs">{errors.registrationNumber}</p>
+                  )
+                }
               </div>
 
               {/* Password */}
@@ -216,13 +282,24 @@ const CompanyRegister = () => {
                   <LockKeyhole className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={19} />
                   <input
                     type="password"
+                    {...register("password")}
                     placeholder="Create a password"
                     className="w-full h-13 bg-[#111B30] border border-white/10 rounded-xl pl-12 pr-4 text-white placeholder-gray-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
+                 {
+                  errors.password && (
+                    <p className="text-red-500 text-xs">{errors.password}</p>
+                  )
+                }
               </div>
+               {/* api feedback */}
+              {apierror && <p className="text-red-500 text-sm">{apierror}</p>}
+              {successMessage && (
+                <p className="text-green-500 text-sm">{successMessage}</p>
+              )}
 
-              {/* Confirm Password */}
+              {/* Confirm Password
               <div>
                 <label className="block text-gray-300 text-sm font-medium mb-2">
                   Confirm Password
@@ -235,15 +312,18 @@ const CompanyRegister = () => {
                     className="w-full h-13 bg-[#111B30] border border-white/10 rounded-xl pl-12 pr-4 text-white placeholder-gray-500 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition"
                   />
                 </div>
-              </div>
+              </div> */}
 
               {/* Register Button */}
               <button
                 type="submit"
+                disabled={isSubmitting}
+
                 className="w-full h-14 bg-[#6366F1] hover:bg-indigo-500 text-white font-bold rounded-xl flex items-center justify-center gap-3 transition duration-300 shadow-lg shadow-indigo-600/20"
               >
-                Register Company
-                <ArrowRight size={19} />
+                {isSubmitting ? "Registering..." : "Register Company"}
+                {!isSubmitting &&  <ArrowRight size={19} />}
+               
               </button>
 
             </form>

@@ -1,12 +1,15 @@
 import { RouterProvider } from 'react-router-dom'
 import './App.css'
 import Routing from './router/Routing'
+import { Toaster } from 'react-hot-toast'
 function App() {
  
 
   return (
     <>
-     <RouterProvider router={Routing} />
+     <Toaster position="top-right" />
+
+      <RouterProvider router={Routing} />
     </>
   )
 }

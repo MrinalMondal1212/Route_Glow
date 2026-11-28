@@ -1,7 +1,12 @@
 import React from "react";
-import { LogIn, Van } from "lucide-react";
+import { LogIn, LogOut, Van } from "lucide-react";
 import { NavLink } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { Logout } from "@/features/auth/authSlice";
+import toast from "react-hot-toast";
 const Navbar = () => {
+  const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
+  const dispatch = useDispatch();
   return (
     <div>
       {/* font-family: Montserrat, sans-serif;
@@ -27,9 +32,18 @@ const Navbar = () => {
                 <NavLink to="/">Contact</NavLink>
                 <NavLink to="/">Services</NavLink>
               </div>
-              <NavLink to="login" className="text-white cursor-pointer flex  gap-4 justify-center hover:text-yellow-300 hover:bg-indigo-500 items-center bg-[#1e40af] h-[40px] w-[150px] font-bold rounded-lg">
-               <LogIn />  Login
-              </NavLink>
+              {isAuthenticated ? (
+                <NavLink className="text-white cursor-pointer flex  gap-4 justify-center hover:text-yellow-300 hover:bg-red-800 items-center bg-red-500 h-[40px] w-[150px] font-bold rounded-lg" onClick={() => { dispatch(Logout()); toast.success("Logout Successfull")}}>
+                  <LogOut/> LogOut
+                </NavLink>
+              ) : (
+                <NavLink
+                  className="text-white cursor-pointer flex  gap-4 justify-center hover:text-yellow-300 hover:bg-indigo-500 items-center bg-[#1e40af] h-[40px] w-[150px] font-bold rounded-lg"
+                  to="/login"
+                >
+                 <LogIn /> Login
+                </NavLink>
+              )}
             </div>
           </div>
         </div>
