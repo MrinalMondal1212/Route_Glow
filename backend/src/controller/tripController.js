@@ -152,7 +152,7 @@ class tripcontroller {
         companyId: companyId,
         busId: busId,
         isDeleted: false,
-      });
+      }).populate("busId","busName busNumber source destination");
       if (getbustrip.length === 0) {
         return res.status(statuscode.NOT_FOUND).json({
           success: false,
@@ -333,6 +333,34 @@ class tripcontroller {
       });
     }
   }
+
+// get all public trips for Home page
+async getPublicTrips(req, res) {
+  try {
+    const trips = await tripModel
+      .find({
+        isActive: true,
+        isDeleted: false,
+      })
+      .populate("busId")
+      .populate("companyId", "name companyName")
+      .sort({ departureDateTime: 1 })
+      .limit(6);
+
+    return res.status(statuscode.OK).json({
+      success: true,
+      message: "Public trips showing successfully",
+      data: trips,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(statuscode.SERVER_ERROR).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+}
+
   // search buses
   async searchTrip(req, res) {
     try {

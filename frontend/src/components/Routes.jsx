@@ -1,223 +1,174 @@
+
 import {
   Armchair,
   Box,
   Bus,
-  Check,
   CircleDotDashed,
   Clock,
   Minus,
-  Road,
+  Route,
 } from "lucide-react";
-import React from "react";
-import digha from "../assets/digha.webp";
+import React, { useEffect } from "react";
 import { NavLink } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { getPublicTrips } from "@/features/bus/tripSlice";
 
 const Routes = () => {
+  const dispatch = useDispatch();
+
+  const { publicTrips, loading } = useSelector(
+    (state) => state.trip
+  );
+
+  useEffect(() => {
+    dispatch(getPublicTrips());
+  }, [dispatch]);
+
   return (
-    <div className="bg-blue-600 h-[1050px] flex justify-center ">
-      <div className="mt-[85px] w-[1200px]">
-        <div className="flex flex-col items-center justify-center">
-          <p className="text-[#f59e0b] font-semibold flex ">
-            <Minus /> OUR POPULAR DESTINATION
+    <section className="bg-[#1e40af] text-white py-20 px-4 md:px-8">
+      <div className="max-w-7xl mx-auto">
+
+        {/* Section Header */}
+        <div className="flex flex-col items-center text-center mb-12">
+          <p className="text-[#1DB954] text-xs font-bold tracking-widest uppercase flex items-center gap-1">
+            <Minus size={16} /> Our Popular Destinations
           </p>
-          <p className="text-white text-[65px] font-extrabold">
-            Choose Your <span className="text-[#f59e0b]">DESTINATION</span>
-          </p>
-          <p className="text-gray-400 text-center ">
+
+          <h2 className="text-white text-4xl md:text-6xl font-extrabold tracking-tight mt-2">
+            Choose Your <span className="text-[#1DB954]">Destination</span>
+          </h2>
+
+          <p className="text-[#B3B3B3] text-sm md:text-base mt-3 max-w-xl">
             Explore our most popular bus routes and discover convenient
-            connections between major cities. Whether you're travelling for
-            business, leisure, or a weekend getaway, RouteGlow makes every
-            journey comfortable, safe, and hassle-free.
+            connections between major cities for every journey.
           </p>
         </div>
-        <div className="flex mt-8 justify-between">
-          {/* mini bus box */}
-          <div
-            className="w-[350px] min-h-[600px] border border-blue-500/30
-           bg-[#0f172a] overflow-hidden rounded-2xl p-3
-           shadow-lg shadow-blue-950/30
-           transition-all duration-300
-           hover:-translate-y-2 hover:border-blue-400/60
-           hover:shadow-[0_15px_40px_rgba(37,99,235,0.18)]"
-          >
-            <img
-              src={digha}
-              alt="Bus"
-              className="w-full rounded-2xl h-[250px] object-cover"
-            />
-            <div className="p-4">
-              <div className="text-white flex items-center justify-between ">
-                <p className="font-extrabold text-2xl">Kolkata To Digha</p>
-                <div
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl
-                border border-blue-400/20 bg-blue-500/10
-                text-blue-300 whitespace-nowrap"
-                >
-                  <Armchair size={16} />
-                  <span className="text-sm font-semibold">15 Seats Left</span>
-                  <span
-                    className="w-2 h-2 rounded-full bg-emerald-400
-                   shadow-[0_0_8px_rgba(52,211,153,0.8)]"
-                  ></span>
-                </div>
-              </div>
-              <p className="text-gray-400 mt-3 gap-4 flex ">
-                <CircleDotDashed />
-                Executive Bus
-              </p>
-              <p className="text-gray-400 mt-3 flex  items-center gap-4">
-                <Bus />
-                TravelEase Transport
-              </p>
-              <div>
-                <p className="text-gray-400 flex items-center gap-4 mt-3">
-                  <Clock />
-                  12:30 - 4:50
-                </p>
-                <p className="text-gray-400 flex items-center gap-4 mt-3">
-                  <Road />
-                  300 Km
-                </p>
-              </div>
-              <div className="mt-7 flex justify-between">
+
+        {/* Trips Grid */}
+        {loading ? (
+          <p className="text-center text-white py-10">
+            Loading trips...
+          </p>
+        ) : publicTrips.length === 0 ? (
+          <p className="text-center text-white py-10">
+            No trips available right now.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {publicTrips.slice(0, 6).map((trip) => (
+              <div
+                key={trip._id}
+                className="bg-[#181818] hover:bg-[#282828] transition-colors border border-neutral-800/80 rounded-xl overflow-hidden flex flex-col justify-between"
+              >
                 <div>
-                  <p className="text-gray-400">Starting From</p>
-                  <p className="text-[#f59e0b] font-bold text-xl">$199</p>
-                </div>
-                <div className="text-white cursor-pointer w-[120px] ease-in-out hover:bg-blue-700 hover:border-blue-900 transition-all duration-300 hover:scale-95 justify-center items-center flex rounded-2xl font-bold p-3 h-[45px] bg-blue-500">
-                  <NavLink>View Details</NavLink>
+                  <img
+                    src={
+                      trip.busId?.destinationImage ||
+                      "/destination.jpg"
+                    }
+                    alt={trip.busId?.destination || "Destination"}
+                    className="w-full h-48 object-cover bg-[#282828]"
+                  />
+
+                  <div className="p-5 space-y-4">
+
+                    {/* Route and Seats */}
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-bold text-lg text-white leading-snug">
+                        {trip.busId?.source} To {trip.busId?.destination}
+                      </h3>
+
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-[#1DB954]/15 text-[#1DB954] shrink-0">
+                        <Armchair size={13} />
+                        {trip.availableSeats} Left
+                      </span>
+                    </div>
+
+                    {/* Timing */}
+                    <div className="flex items-center justify-between gap-2 text-xs font-semibold text-white bg-[#121212] px-3.5 py-2.5 rounded-lg border border-neutral-800/80">
+                      <span className="flex items-center gap-1.5 text-[#B3B3B3]">
+                        <Clock size={14} className="text-[#1DB954] shrink-0" />
+                        {new Date(trip.departureDateTime).toLocaleTimeString("en-IN", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                        {" - "}
+                        {new Date(trip.arrivalDateTime).toLocaleTimeString("en-IN", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+
+                      <span className="flex items-center gap-1.5 text-white">
+                        <Route size={14} className="text-[#1DB954] shrink-0" />
+                        {new Date(trip.departureDateTime).toLocaleDateString("en-IN")}
+                      </span>
+                    </div>
+
+                    {/* Operator and Bus Type */}
+                    <div className="text-xs text-[#B3B3B3] space-y-1.5">
+                      <p className="flex items-center gap-2">
+                        <Bus size={14} className="text-[#1DB954] shrink-0" />
+                        <span>
+                          Operator:{" "}
+                          <span className="text-white font-medium">
+                            {trip.companyId?.companyName ||
+                              trip.companyId?.name ||
+                              "RouteGlow Operator"}
+                          </span>
+                        </span>
+                      </p>
+
+                      <p className="flex items-center gap-2">
+                        <CircleDotDashed
+                          size={14}
+                          className="text-[#1DB954] shrink-0"
+                        />
+                        <span>
+                          Coach:{" "}
+                          <span className="text-white font-medium">
+                            {trip.busId?.busType || "Bus"}
+                          </span>
+                        </span>
+                      </p>
+                    </div>
+
+                    {/* Fare */}
+                    <div className="flex items-center justify-between pt-1">
+                      <div>
+                        <p className="text-[11px] text-[#B3B3B3]">
+                          Starting From
+                        </p>
+                        <p className="text-lg font-extrabold text-white">
+                          ₹{trip.fare}
+                        </p>
+                      </div>
+
+                      <span className="text-xs font-semibold bg-[#282828] text-white px-3 py-1 rounded-full border border-neutral-700">
+                        {trip.busId?.category || trip.busId?.busType}
+                      </span>
+                    </div>
+
+                  </div>
                 </div>
               </div>
-            </div>
+            ))}
           </div>
-          <div
-            className="w-[350px] min-h-[600px] border border-blue-500/30
-           bg-[#0f172a] overflow-hidden rounded-2xl p-3
-           shadow-lg shadow-blue-950/30
-           transition-all duration-300
-           hover:-translate-y-2 hover:border-blue-400/60
-           hover:shadow-[0_15px_40px_rgba(37,99,235,0.18)]"
+        )}
+
+        {/* Explore All Routes */}
+        <div className="flex justify-center mt-12">
+          <NavLink
+            to="/buses"
+            className="inline-flex items-center gap-2.5 border border-neutral-700 bg-[#181818] hover:bg-[#282828] text-white px-7 py-3.5 rounded-full font-bold text-sm transition-colors"
           >
-            <img
-              src={digha}
-              alt="Bus"
-              className="w-full rounded-2xl h-[250px] object-cover"
-            />
-            <div className="p-4">
-              <div className="text-white flex items-center justify-between ">
-                <p className="font-extrabold text-2xl">Kolkata To Digha</p>
-                <div
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl
-                border border-blue-400/20 bg-blue-500/10
-                text-blue-300 whitespace-nowrap"
-                >
-                  <Armchair size={16} />
-                  <span className="text-sm font-semibold">15 Seats Left</span>
-                  <span
-                    className="w-2 h-2 rounded-full bg-emerald-400
-                   shadow-[0_0_8px_rgba(52,211,153,0.8)]"
-                  ></span>
-                </div>
-              </div>
-              <p className="text-gray-400 mt-3 gap-4 flex ">
-                <CircleDotDashed />
-                Executive Bus
-              </p>
-              <p className="text-gray-400 mt-3 flex  items-center gap-4">
-                <Bus />
-                TravelEase Transport
-              </p>
-              <div>
-                <p className="text-gray-400 flex items-center gap-4 mt-3">
-                  <Clock />
-                  12:30 - 4:50
-                </p>
-                <p className="text-gray-400 flex items-center gap-4 mt-3">
-                  <Road />
-                  300 Km
-                </p>
-              </div>
-              <div className="mt-7 flex justify-between">
-                <div>
-                  <p className="text-gray-400">Starting From</p>
-                  <p className="text-[#f59e0b] font-bold text-xl">$199</p>
-                </div>
-                <div className="text-white cursor-pointer w-[120px] ease-in-out hover:bg-blue-700 hover:border-blue-900 transition-all duration-300 hover:scale-95 justify-center items-center flex rounded-2xl font-bold p-3 h-[45px] bg-blue-500">
-                  <NavLink>View Details</NavLink>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            className="w-[350px] min-h-[600px] border border-blue-500/30
-           bg-[#0f172a] overflow-hidden rounded-2xl p-3
-           shadow-lg shadow-blue-950/30
-           transition-all duration-300
-           hover:-translate-y-2 hover:border-blue-400/60
-           hover:shadow-[0_15px_40px_rgba(37,99,235,0.18)]"
-          >
-            <img
-              src={digha}
-              alt="Bus"
-              className="w-full rounded-2xl h-[250px] object-cover"
-            />
-            <div className="p-4">
-              <div className="text-white flex items-center justify-between ">
-                <p className="font-extrabold text-2xl">Kolkata To Digha</p>
-                <div
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl
-                border border-blue-400/20 bg-blue-500/10
-                text-blue-300 whitespace-nowrap"
-                >
-                  <Armchair size={16} />
-                  <span className="text-sm font-semibold">15 Seats Left</span>
-                  <span
-                    className="w-2 h-2 rounded-full bg-emerald-400
-                   shadow-[0_0_8px_rgba(52,211,153,0.8)]"
-                  ></span>
-                </div>
-              </div>
-              <p className="text-gray-400 mt-3 gap-4 flex ">
-                <CircleDotDashed />
-                Executive Bus
-              </p>
-              <p className="text-gray-400 mt-3 flex  items-center gap-4">
-                <Bus />
-                TravelEase Transport
-              </p>
-              <div>
-                <p className="text-gray-400 flex items-center gap-4 mt-3">
-                  <Clock />
-                  12:30 - 4:50
-                </p>
-                <p className="text-gray-400 flex items-center gap-4 mt-3">
-                  <Road />
-                  300 Km
-                </p>
-              </div>
-              <div className="mt-7 flex justify-between">
-                <div>
-                  <p className="text-gray-400">Starting From</p>
-                  <p className="text-[#f59e0b] font-bold text-xl">$199</p>
-                </div>
-                <div className="text-white cursor-pointer w-[120px] ease-in-out hover:bg-blue-700 hover:border-blue-900 transition-all duration-300 hover:scale-95 justify-center items-center flex rounded-2xl font-bold p-3 h-[45px] bg-blue-500">
-                  <NavLink>View Details</NavLink>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        {/* button to explore all fleet */}
-        <div className="text-white flex justify-center cursor-pointer items-center mt-10">
-          <NavLink>
-            <p className="flex hover:border-[var(--color-yellow)] transition-all duration-600 hover:border-4 gap-3 border p-5 rounded-2xl justify-center text-center  font-bold text-xl border-white">
-              <Box />
-              Explore All Route
-            </p>
+            <Box size={18} className="text-[#1DB954]" />
+            <span>Explore All Routes</span>
           </NavLink>
         </div>
+
       </div>
-    </div>
+    </section>
   );
 };
 

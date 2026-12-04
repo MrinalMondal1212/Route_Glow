@@ -47,6 +47,22 @@ route.get("/company/trip/get", auth.verifyToken, tripcontroller.getAllTrip);
 
 /**
  * @swagger
+ * /api/public-trips:
+ *   get:
+ *     summary: Get six public trips for Home page
+ *     tags:
+ *       - Public Trips
+ *     responses:
+ *       200:
+ *         description: Public trips retrieved successfully
+ *       500:
+ *         description: Internal server error
+ */
+route.get("/public-trips", tripcontroller.getPublicTrips);
+
+
+/**
+ * @swagger
  * /api/company/trip/get/{id}:
  *   get:
  *     summary: Get trip by ID

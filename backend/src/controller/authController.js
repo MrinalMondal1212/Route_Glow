@@ -82,6 +82,7 @@ class userController {
         {
           id: user._id,
           email: user.email,
+          role : user.role
         },
         process.env.JWT_SECRET_KEY,
         { expiresIn: "1d" },
@@ -92,6 +93,7 @@ class userController {
         data: {
           id: user._id,
           email: user.email,
+          role : user.role
         },
         token: token,
       });

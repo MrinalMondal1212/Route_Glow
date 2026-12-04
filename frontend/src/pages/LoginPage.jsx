@@ -43,45 +43,48 @@ const LoginPage = () => {
   });
 
   const onSubmit = async (formData) => {
-  try {
-    setapiError("");
+    try {
+      setapiError("");
 
-    const endpoint =
-      accountType === "company" ? "/company/login" : "/login";
+      const endpoint = accountType === "company" ? "/company/login" : "/login";
 
-    const response = await api.post(endpoint, formData);
+      const response = await api.post(endpoint, formData);
+      const user = response.data.data;
+      const token = response.data.token;
 
-    const user = response.data.data;
-    const token = response.data.token;
+      // Save authentication details
+      localStorage.setItem("user", JSON.stringify(user));
+      localStorage.setItem("token", token);
 
-    // Save authentication details
-    localStorage.setItem("user", JSON.stringify(user));
-    localStorage.setItem("token", token);
+      // Update Redux
+      dispatch(
+        setCredentials({
+          user: user,
+          token: token,
+        }),
+      );
 
-    // Update Redux
-    dispatch(
-      setCredentials({
-        user: user,
-        token: token,
-      }),
-    );
+      toast.success("Welcome to RouteGlow");
 
-    toast.success("Welcome to RouteGlow");
+      // Redirect based on account type
+      // Redirect based on user role
+      console.log("Logged in role:", user.role);
 
-    // Redirect based on account type
-    if (user.role === "company") {
-      navigate("/company/dashboard");
-    } else {
-      navigate("/");
+      if (user.role === "admin") {
+        navigate("/admin/dashboard");
+      } else if (user.role === "company") {
+        navigate("/company/dashboard");
+      } else {
+        navigate("/");
+      }
+    } catch (error) {
+      const message =
+        error.response?.data?.message || "Login failed. Please try again.";
+
+      setapiError(message);
+      toast.error(message);
     }
-  } catch (error) {
-    const message =
-      error.response?.data?.message || "Login failed. Please try again.";
-
-    setapiError(message);
-    toast.error(message);
-  }
-};
+  };
   return (
     <div className="min-h-screen bg-[#020617] flex items-center justify-center px-4 py-12 relative overflow-hidden">
       {/* Background glow */}

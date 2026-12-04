@@ -2,6 +2,7 @@ const userModel = require("../models/user");
 const statuscode = require("../utils/statuscode");
 
 class adminController {
+  
   async getpendingCompanies(req, res) {
     try {
       const companies = await userModel
@@ -75,6 +76,59 @@ class adminController {
         message: "Internal server error",
       });
     }
+  }
+  //get all admin
+  async getAllUser(req, res) {
+    try {
+      const get = await userModel.find({role : "user"}).select("-password")
+      if (get.length === 0) {
+        return res.status(statuscode.NOT_FOUND).json({
+          success: false,
+          message : "User not found"
+        })
+      }
+      return res.status(statuscode.OK).json({
+        success: true,
+        message: "Shwoing all Users",
+        data: get,
+        length : get.length
+      }
+      )
+      
+    } catch (error) {
+      console.log(error)
+       return res.status(statuscode.SERVER_ERROR).json({
+        success: false,
+        message: "Internal server error",
+      });
+    }
+  }
+  // get all company
+  async getCompany(req, res) {
+      try {
+      const getCompany = await userModel.find({role : "company"}).select("-password")
+      if (getCompany.length === 0) {
+        return res.status(statuscode.NOT_FOUND).json({
+          success: false,
+          message : "company not found"
+        })
+      }
+      return res.status(statuscode.OK).json({
+        success: true,
+        message: "Shwoing all company",
+        data: getCompany,
+        length : getCompany.length
+      }
+      )
+      
+    } catch (error) {
+      console.log(error)
+       return res.status(statuscode.SERVER_ERROR).json({
+        success: false,
+        message: "Internal server error",
+      });
+    }
+    
   }
 }
 

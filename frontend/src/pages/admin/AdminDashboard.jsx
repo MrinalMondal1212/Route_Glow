@@ -1,178 +1,180 @@
+import { BusFront, Route, Ticket, Users, ArrowUpRight } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { useEffect } from "react";
 import {
-  BusFront,
-  Route,
-  Ticket,
-  Users,
-  ArrowUpRight,
-} from "lucide-react";
-import AdminNavbar from "@/components/admin/AdminNavbar";
-import AdminSidebar from "@/components/admin/AdminSidebar";
-
-const stats = [
-  {
-    title: "Total Buses",
-    value: "12",
-    change: "Registered buses",
-    icon: BusFront,
-  },
-  {
-    title: "Active Trips",
-    value: "08",
-    change: "Currently scheduled",
-    icon: Route,
-  },
-  {
-    title: "Total Bookings",
-    value: "248",
-    change: "All time bookings",
-    icon: Ticket,
-  },
-  {
-    title: "Passengers",
-    value: "186",
-    change: "Total passengers",
-    icon: Users,
-  },
-];
-
-const recentRegister = [
-  {
-    companyid: "#RG1024",
-    companyName: "Green Line",
-    date: "29 Nov 2026",
-    status: "Confirmed",
-  },
-  {
-    companyid: "#RG1024",
-    companyName: "Lalo Line",
-    date: "29 Nov 2026",
-    status: "Confirmed",
-  },
-  {
-    companyid: "#RG1024",
-    companyName: "kalosona express Line",
-    date: "29 Nov 2026",
-    status: "Confirmed",
-  },
-  
-];
+  approveCompany,
+  getAllCompany,
+  getAllpendingCompany,
+  getAllUser,
+  rejectCompanies,
+} from "@/features/admin/adminSlice";
+import { getPublicBus } from "@/features/bus/busSlice";
 
 const AdminDashboard = () => {
+  const dispatch = useDispatch();
+
+  const { publicBuses } = useSelector((state) => state.bus);
+  const {allUsers} = useSelector((state)=> state.admin)
+  const {allCompany} = useSelector((state)=> state.admin)
+  const { pendingCompanies, loading, error, updatingCompanyId } = useSelector(
+    (state) => state.admin
+  );
+
+  useEffect(() => {
+    dispatch(getAllpendingCompany());
+    dispatch(getAllUser())
+    dispatch(getAllCompany())
+    dispatch(getPublicBus());
+  }, [dispatch]);
+  
+  const stats = [
+    {
+      title: "Total Buses",
+      value: Array.isArray(publicBuses) ? publicBuses.length : 0,
+      note: "Registered buses",
+      icon: BusFront,
+    },
+    {
+      title: "Active Users",
+      value: Array.isArray(allUsers) ? allUsers.length : 0,
+      note: "Registerd Users",
+      icon: Route,
+    },
+    {
+      title: "Total Company",
+      value: Array.isArray(allCompany) ? allCompany.length : 0,
+      note: "All-time bookings",
+      icon: Ticket,
+    },
+    {
+      title: "Passengers",
+      value: "186",
+      note: "Total passengers",
+      icon: Users,
+    },
+  ];
+
   return (
-    <div className="min-h-screen flex bg-[#EFECE6]">
-      <AdminSidebar />
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-800">Dashboard Overview</h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Summary of bus operations and pending company approvals.
+        </p>
+      </div>
 
-      <div className="flex-1 min-w-0">
-        <AdminNavbar />
-
-        <main className="p-8">
-          <div className="mb-8">
-            <h1 className="text-2xl font-bold text-stone-800">
-              Dashboard Overview
-            </h1>
-            <p className="text-sm text-stone-500 mt-1">
-              Here's what's happening with your bus operations.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-4 gap-5 mb-8">
-            {stats.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <div
-                  key={item.title}
-                  className="bg-[#FAF8F5] p-6 rounded-2xl border border-stone-200/90 shadow-sm"
-                >
-                  <div className="flex justify-between items-center mb-5">
-                    <div className="w-12 h-12 rounded-xl bg-teal-100/70 text-teal-700 flex items-center justify-center">
-                      <Icon size={23} />
-                    </div>
-
-                    <ArrowUpRight size={19} className="text-stone-400" />
-                  </div>
-
-                  <h2 className="text-3xl font-bold text-stone-800">
-                    {item.value}
-                  </h2>
-
-                  <p className="text-sm font-semibold text-stone-700 mt-1">
-                    {item.title}
-                  </p>
-
-                  <p className="text-xs text-stone-400 mt-2">
-                    {item.change}
-                  </p>
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {stats.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.title}
+              className="bg-white p-5 rounded-xl border border-slate-200"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-10 h-10 rounded-lg bg-indigo-50 text-[#6366F1] flex items-center justify-center">
+                  <Icon size={20} />
                 </div>
-              );
-            })}
-          </div>
-
-          <div className="bg-[#FAF8F5] rounded-2xl border border-stone-200/90 shadow-sm">
-            <div className="flex justify-between items-center p-6 border-b border-stone-200/90">
-              <div>
-                <h2 className="text-lg font-bold text-stone-800">
-                  Recent Registers
-                </h2>
-                <p className="text-sm text-stone-500 mt-1">
-                  Latest company registration
-                </p>
+                <ArrowUpRight size={18} className="text-slate-400" />
               </div>
 
-              <button className="text-sm font-semibold text-teal-700 hover:text-teal-900">
-                View All
-              </button>
+              <p className="text-2xl font-bold text-slate-800">{item.value}</p>
+              <p className="text-sm font-medium text-slate-700 mt-0.5">{item.title}</p>
+              <p className="text-xs text-slate-400 mt-1">{item.note}</p>
             </div>
+          );
+        })}
+      </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="bg-[#F3EFEA] text-xs uppercase text-stone-500">
-                  <tr>
-                    <th className="px-6 py-4">Company ID</th>
-                    <th className="px-6 py-4">Company Name</th>
-                    <th className="px-6 py-4">Date</th>
-                    <th className="px-6 py-4">Status</th>
-                  </tr>
-                </thead>
+      {/* Pending Companies Table */}
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+          <div>
+            <h2 className="text-base font-bold text-slate-800">
+              Recent Company Registrations
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Review and approve bus operators
+            </p>
+          </div>
+        </div>
 
-                <tbody>
-                  {recentRegister.map((booking) => (
-                    <tr
-                      key={booking.id}
-                      className="border-t border-stone-200/80 hover:bg-[#F5F2ED] transition-colors"
-                    >
-                      <td className="px-6 py-4 text-sm font-semibold text-stone-700">
-                        {booking.companyid}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+                <th className="px-6 py-3">Company ID</th>
+                <th className="px-6 py-3">Company Name</th>
+                <th className="px-6 py-3">Date</th>
+                <th className="px-6 py-3">Status</th>
+                <th className="px-6 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-slate-100 text-sm">
+              {loading ? (
+                <tr>
+                  <td colSpan="5" className="text-center py-8 text-slate-500">
+                    Loading companies...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan="5" className="text-center py-8 text-red-500">
+                    {error}
+                  </td>
+                </tr>
+              ) : pendingCompanies?.length > 0 ? (
+                pendingCompanies.map((company) => {
+                  const isBusy = updatingCompanyId === company._id;
+                  return (
+                    <tr key={company._id} className="hover:bg-slate-50/70">
+                      <td className="px-6 py-3.5 text-slate-500 font-mono text-xs">
+                        {company._id.slice(-6).toUpperCase()}
                       </td>
-
-                      <td className="px-6 py-4 text-sm text-stone-600">
-                        {booking.companyName}
+                      <td className="px-6 py-3.5 font-semibold text-slate-800">
+                        {company.companyName}
                       </td>
-
-                      
-
-                      <td className="px-6 py-4 text-sm text-stone-600">
-                        {booking.date}
+                      <td className="px-6 py-3.5 text-slate-600">
+                        {new Date(company.createdAt).toLocaleDateString("en-IN")}
                       </td>
-
-                      <td className="px-6 py-4">
-                        <span
-                          className={`text-xs font-semibold px-3 py-1 rounded-full ${
-                            booking.status === "Confirmed"
-                              ? "bg-emerald-100/80 text-emerald-700"
-                              : "bg-amber-100/80 text-amber-700"
-                          }`}
-                        >
-                          {booking.status}
+                      <td className="px-6 py-3.5">
+                        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                          {company.companyStatus}
                         </span>
                       </td>
+                      <td className="px-6 py-3.5 text-right">
+                        <div className="inline-flex gap-2">
+                          <button
+                            disabled={isBusy}
+                            onClick={() => dispatch(approveCompany(company._id))}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#6366F1] text-white hover:bg-indigo-600 disabled:opacity-50 transition-colors"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            disabled={isBusy}
+                            onClick={() => dispatch(rejectCompanies(company._id))}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 transition-colors"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </main>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan="5" className="text-center py-8 text-slate-500">
+                    No pending companies found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

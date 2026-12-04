@@ -1,155 +1,249 @@
-import React from "react";
+import React, { useState } from "react";
 import main from "../assets/main.png";
 import {
   BusFront,
+  CalendarDays,
   Check,
   Headphones,
+  MapPin,
+  MapPinned,
   Minus,
   Phone,
   Search,
   ShieldCheck,
   Tag,
 } from "lucide-react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+
+const STATS = [
+  { value: "500+", label: "Buses Available" },
+  { value: "12k+", label: "Happy Customers" },
+  { value: "50+", label: "Cities Covered" },
+  { value: "8+", label: "Years Experience" },
+];
 
 const Hero = () => {
+  const [source, setSource] = useState("");
+  const [destination, setDestination] = useState("");
+  const [journeyDate, setJourneyDate] = useState("");
+  const navigate = useNavigate();
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (!source.trim() || !destination.trim() || !journeyDate) {
+      navigate("/buses");
+      return;
+    }
+
+    navigate(
+      `/buses?from=${encodeURIComponent(source)}&to=${encodeURIComponent(
+        destination
+      )}&date=${journeyDate}`
+    );
+  };
+
   return (
     <section
-      className="min-h-[700px] flex flex-col items-center bg-cover bg-center bg-no-repeat"
+      className="relative bg-cover bg-center bg-no-repeat text-white py-16 md:py-20 px-4 md:px-8"
       style={{
         backgroundImage: `
-      linear-gradient(
-        rgba(10, 30, 85, 0.72),
-        rgba(15, 45, 120, 0.78)
-      ),
-      url(${main})
-    `,
+          linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 0.78),
+            rgba(18, 18, 18, 0.92) 75%,
+            #121212 100%
+          ),
+          url(${main})
+        `,
       }}
     >
-      
-      <div className="w-[1200px] ">
-        <div className=" flex  justify-between">
-          {/* hero content */}
-          <div className="text-white mt-12">
-            <p className="text-[#f59e0b]  flex gap-3  font-extrabold">
-              <Minus /> PREMIUM BUS CHARTER SERVICE
+      <div className="max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          {/* Left: Hero Content */}
+          <div className="lg:col-span-7 space-y-6">
+            <p className="text-[#1DB954] text-xs font-bold tracking-widest uppercase flex items-center gap-1.5">
+              <Minus size={16} /> Premium Bus Charter & Ticket Service
             </p>
-            <h1 className="text-5xl mt-5 leading-[60px] font-extrabold">
-              Comfortable & <br />{" "}
-              <span className="text-[#f59e0b]">Affordable</span> <br /> Bus
-              Rentals
+
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12]">
+              Comfortable &{" "}
+              <span className="text-[#1DB954]">Affordable</span> Bus Journeys
             </h1>
-            <p className="text-gray-300 mt-5">
-              Book modern, air-conditioned buses for tours, weddings,
-              <br /> corporate events, and group travel. Professional drivers,
-              <br /> transparent pricing.
+
+            <p className="text-[#B3B3B3] text-sm sm:text-base max-w-xl leading-relaxed">
+              Book modern, air-conditioned sleeper and executive coaches for
+              intercity travel, tours, weddings, and corporate events.
+              Verified operators, live seat selection, and transparent pricing.
             </p>
-            <div className="flex gap-5">
-              <div className="bg-blue-500 font-semibold cursor-pointer  gap-3 mt-7 w-[170px] p-6 h-[45px] flex items-center justify-center rounded-lg">
-                <BusFront />
-                <NavLink  to="/buses">View Fleet</NavLink>
-              </div>
-              <div className="border  font-semibold cursor-pointer  gap-3 mt-7 w-[170px] p-6 h-[45px] flex items-center justify-center rounded-lg">
-                <Phone />
-                <NavLink>Book Now</NavLink>
-              </div>
-            </div>
-            {/* trust section */}
-            <div className="flex gap-7">
-              <div className="flex items-center gap-3 mt-6">
-                <div className="bg-[#f59e0b]/30 flex justify-center items-center h-[45px] w-[42px] rounded-lg ">
-                  <ShieldCheck color="#f59e0b" />
-                </div>
-                <p className="text-gray-300">
-                  100% safe
-                  <br />
-                  Verified
-                </p>
-              </div>
-              <div className="flex items-center gap-3 mt-6">
-                <div className=" flex justify-center items-center h-[45px] w-[42px] rounded-lg ">
-                  <Headphones />
-                </div>
-                <p className="text-gray-300">
-                  24/7 Customer
-                  <br />
-                  Support
-                </p>
-              </div>
-              <div className="flex items-center gap-3 mt-6">
-                <div className="bg-[#f59e0b]/30 flex justify-center items-center h-[45px] w-[42px] rounded-lg ">
-                  <Tag color="#f59e0b" />
-                </div>
-                <p className="text-gray-300">
-                  Best Price
-                  <br />
-                  Guranteed
-                </p>
-              </div>
-            </div>
-          </div>
-          {/* search buses */}
-          <div className=" text-white w-[550px] h-[470px] bg-[#020617]/50 mt-12 rounded-3xl px-7">
-            <div className="flex items-center gap-3 mt-6">
-              <div className="bg-blue-500 flex justify-center items-center h-[45px] w-[42px] rounded-lg ">
-                <Search />
-              </div>
-              <p className="flex flex-col">
-                <span className="font-bold">Find Your Bus</span>
-                <span className="text-gray-300">Quick & easy booking</span>
-              </p>
-            </div>
-            <p className="mt-3 text-sm text-gray-300">📍 PICKUP LOCATION</p>
-            <input
-              className="w-full bg-[#1e293bcc]/40 text-gray-300  px-3 py-4 mt-2 rounded-lg"
-              placeholder="Enter pickup city or address"
-            />
-            <p className="mt-3 text-sm text-gray-300">🏁 DROP LOCATION</p>
-            <input
-              className="w-full bg-[#1e293bcc]/40 text-gray-300  px-3 py-4 mt-2 rounded-lg"
-              placeholder="Enter destination"
-            />
-            <p className="mt-3 text-sm text-gray-300">📅 DATE</p>
-            <input
-              type="text"
-              placeholder="DD-MM-YY"
-              onFocus={(e) => {
-                e.target.type = "date";
-              }}
-              onBlur={(e) => {
-                if (!e.target.value) {
-                  e.target.type = "text";
-                }
-              }}
-              className="w-full bg-[#1e293bcc]/40 text-gray-300 px-3 py-4 mt-2 rounded-lg outline-none"
-            />
-            <div className="bg-[#f59e0b] rounded-xl mt-3 ">
-              <NavLink>
-                <div className="flex justify-center text-black font-semibold py-3 gap-4">
-                  <Search />
-                  Search Available Busses{" "}
-                </div>
+
+            {/* Primary & Secondary CTAs */}
+            <div className="flex flex-wrap gap-4 pt-1">
+              <NavLink
+                to="/buses"
+                className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full text-sm font-bold bg-[#1DB954] hover:bg-[#1ED760] text-black transition-colors"
+              >
+                <BusFront size={18} strokeWidth={2.5} />
+                <span>View Fleet</span>
+              </NavLink>
+
+              <NavLink
+                to="/contact"
+                className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full text-sm font-bold bg-[#181818] hover:bg-[#282828] text-white border border-neutral-700 transition-colors"
+              >
+                <Phone size={17} className="text-[#1DB954]" />
+                <span>Book Now</span>
               </NavLink>
             </div>
-            <div className="flex justify-center text-[12px] gap-2 mt-3 text-gray-300">
-              <p className="flex items-center justify-cneter">
-                <Check size={15} />
-                Free Cancellation
-              </p>{" "}
-              <p className="flex items-center justify-center">
-                <Check size={15} />
-                No Hidder Charges
-              </p>
+
+            {/* Trust Badges */}
+            <div className="grid grid-cols-3 gap-4 pt-4 max-w-lg">
+              <div className="flex items-center gap-3">
+                <div className="bg-[#1DB954]/15 border border-[#1DB954]/25 flex justify-center items-center h-11 w-11 rounded-xl shrink-0">
+                  <ShieldCheck size={20} className="text-[#1DB954]" />
+                </div>
+                <p className="text-xs text-[#B3B3B3] leading-snug">
+                  <span className="text-white font-semibold block">
+                    100% Safe
+                  </span>
+                  Verified Fleet
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="bg-[#1DB954]/15 border border-[#1DB954]/25 flex justify-center items-center h-11 w-11 rounded-xl shrink-0">
+                  <Headphones size={20} className="text-[#1DB954]" />
+                </div>
+                <p className="text-xs text-[#B3B3B3] leading-snug">
+                  <span className="text-white font-semibold block">
+                    24/7 Support
+                  </span>
+                  Always Available
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="bg-[#1DB954]/15 border border-[#1DB954]/25 flex justify-center items-center h-11 w-11 rounded-xl shrink-0">
+                  <Tag size={20} className="text-[#1DB954]" />
+                </div>
+                <p className="text-xs text-[#B3B3B3] leading-snug">
+                  <span className="text-white font-semibold block">
+                    Best Price
+                  </span>
+                  Guaranteed
+                </p>
+              </div>
             </div>
           </div>
+
+          {/* Right: Search Buses Card */}
+          <div className="lg:col-span-5">
+            <form
+              onSubmit={handleSearch}
+              className="bg-[#181818]/95 backdrop-blur-md border border-neutral-800 rounded-2xl p-6 sm:p-7 space-y-4 shadow-2xl"
+            >
+              <div className="flex items-center gap-3 pb-2 border-b border-neutral-800">
+                <div className="bg-[#1DB954] text-black flex justify-center items-center h-10 w-10 rounded-xl shrink-0">
+                  <Search size={19} strokeWidth={2.5} />
+                </div>
+                <div>
+                  <h2 className="font-bold text-base text-white">
+                    Find Your Bus
+                  </h2>
+                  <p className="text-xs text-[#B3B3B3]">
+                    Quick & easy seat booking
+                  </p>
+                </div>
+              </div>
+
+              {/* Pickup Location */}
+              <div>
+                <label className="block text-[11px] font-bold tracking-widest text-[#B3B3B3] uppercase mb-1.5">
+                  Pickup Location
+                </label>
+                <div className="flex items-center gap-3 bg-[#282828] border border-neutral-700 focus-within:border-[#1DB954] px-3.5 py-3 rounded-xl transition-colors">
+                  <MapPin size={17} className="text-[#1DB954] shrink-0" />
+                  <input
+                    type="text"
+                    value={source}
+                    onChange={(e) => setSource(e.target.value)}
+                    placeholder="Enter pickup city or address"
+                    className="w-full bg-transparent text-sm text-white placeholder-[#6A6A6A] outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Drop Location */}
+              <div>
+                <label className="block text-[11px] font-bold tracking-widest text-[#B3B3B3] uppercase mb-1.5">
+                  Drop Location
+                </label>
+                <div className="flex items-center gap-3 bg-[#282828] border border-neutral-700 focus-within:border-[#1DB954] px-3.5 py-3 rounded-xl transition-colors">
+                  <MapPinned size={17} className="text-[#1DB954] shrink-0" />
+                  <input
+                    type="text"
+                    value={destination}
+                    onChange={(e) => setDestination(e.target.value)}
+                    placeholder="Enter destination"
+                    className="w-full bg-transparent text-sm text-white placeholder-[#6A6A6A] outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Journey Date */}
+              <div>
+                <label className="block text-[11px] font-bold tracking-widest text-[#B3B3B3] uppercase mb-1.5">
+                  Journey Date
+                </label>
+                <div className="flex items-center gap-3 bg-[#282828] border border-neutral-700 focus-within:border-[#1DB954] px-3.5 py-3 rounded-xl transition-colors">
+                  <CalendarDays size={17} className="text-[#1DB954] shrink-0" />
+                  <input
+                    type="date"
+                    value={journeyDate}
+                    onChange={(e) => setJourneyDate(e.target.value)}
+                    min={new Date().toLocaleDateString("en-CA")}
+                    className="w-full bg-transparent text-sm text-white outline-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full flex items-center justify-center gap-2.5 bg-[#1DB954] hover:bg-[#1ED760] text-black font-bold text-sm py-3.5 rounded-full transition-colors cursor-pointer mt-2"
+              >
+                <Search size={17} strokeWidth={2.5} />
+                <span>Search Available Buses</span>
+              </button>
+
+              <div className="flex items-center justify-center gap-5 text-xs text-[#B3B3B3] pt-1">
+                <span className="flex items-center gap-1.5">
+                  <Check size={14} className="text-[#1DB954]" />
+                  Free Cancellation
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Check size={14} className="text-[#1DB954]" />
+                  No Hidden Charges
+                </span>
+              </div>
+            </form>
+          </div>
         </div>
-      </div>
-      {/* customer reviews and experience */}
-      <div className="w-[1200px] flex justify-between">
-        <div className="w-[250px] h-[80px] bg-blue-800/20 rounded-lg flex flex-col justify-center items-center mt-12"><h3 className="text-[#f59e0b] text-4xl font-bold">500+</h3><p className="text-gray-400">Buses Available</p></div>
-         <div className="w-[250px] h-[80px] bg-blue-800/20 rounded-lg flex flex-col justify-center items-center mt-12"><h3 className="text-[#f59e0b] text-4xl font-bold">12k+</h3><p className="text-gray-400">Happy Customers</p></div>
-         <div className="w-[250px] h-[80px] bg-blue-800/20 rounded-lg flex flex-col justify-center items-center mt-12"><h3 className="text-[#f59e0b] text-4xl font-bold">50+</h3><p className="text-gray-400">Cities Around</p></div>
-         <div className="w-[250px] h-[80px] bg-blue-800/20 rounded-lg flex flex-col justify-center items-center mt-12"><h3 className="text-[#f59e0b] text-4xl font-bold">8+</h3><p className="text-gray-400">Years Experience</p></div>
+
+        {/* Stats Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mt-14">
+          {STATS.map((stat) => (
+            <div
+              key={stat.label}
+              className="bg-[#181818] hover:bg-[#282828] transition-colors border border-neutral-800/80 rounded-xl py-5 px-4 flex flex-col justify-center items-center text-center"
+            >
+              <h3 className="text-[#1DB954] text-3xl sm:text-4xl font-extrabold">
+                {stat.value}
+              </h3>
+              <p className="text-xs sm:text-sm text-[#B3B3B3] mt-1 font-medium">
+                {stat.label}
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

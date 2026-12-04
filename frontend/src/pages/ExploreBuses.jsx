@@ -1,72 +1,146 @@
-import React, { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+
+import React, { useEffect, useState } from "react";
+import { NavLink } from "react-router-dom";
 import {
   ArrowRightLeft,
   CalendarDays,
   CircleDot,
+  Clock,
   MapPin,
   MapPinned,
   Search,
+  Users,
 } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { getPublicTrips } from "@/features/bus/tripSlice";
 
 const ExploreBuses = () => {
+  const dispatch = useDispatch();
+
+  const { publicTrips, loading } = useSelector(
+    (state) => state.trip
+  );
+
   const [journeyDate, setJourneyDate] = useState("");
   const [source, setSource] = useState("");
   const [destination, setDestination] = useState("");
   const [price, setPrice] = useState(2000);
+  const [selectedType, setSelectedType] = useState("All");
 
-  const navigate = useNavigate();
+  useEffect(() => {
+    dispatch(getPublicTrips());
+  }, [dispatch]);
 
   const handleSwap = () => {
     setSource(destination);
     setDestination(source);
   };
 
-  const handleSearch = () => {
-    if (!source.trim() || !destination.trim() || !journeyDate) {
-      alert("Please enter source, destination and journey date");
-      return;
+  // Format time
+  const formatTime = (date) => {
+    return new Date(date).toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  // Format date
+  const formatDate = (date) => {
+    return new Date(date).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+    }).toUpperCase();
+  };
+
+  // Calculate journey duration
+  const getDuration = (departure, arrival) => {
+    const difference =
+      new Date(arrival).getTime() - new Date(departure).getTime();
+
+    const hours = Math.floor(difference / (1000 * 60 * 60));
+    const minutes = Math.floor(
+      (difference % (1000 * 60 * 60)) / (1000 * 60)
+    );
+
+    return `${hours}h ${minutes}m`;
+  };
+
+  // Filter trips
+  const filteredBuses = publicTrips.filter((trip) => {
+    const bus = trip.busId;
+
+    if (!bus) return false;
+
+    const matchesSource =
+      !source.trim() ||
+      bus.source?.toLowerCase().includes(source.trim().toLowerCase());
+
+    const matchesDestination =
+      !destination.trim() ||
+      bus.destination?.toLowerCase().includes(destination.trim().toLowerCase());
+
+    const matchesDate =
+      !journeyDate ||
+      new Date(trip.departureDateTime).toLocaleDateString("en-CA") === journeyDate;
+
+    const matchesPrice = Number(trip.fare) <= price;
+
+    const category = bus.category?.toLowerCase();
+    const busType = bus.busType?.toLowerCase();
+
+    let matchesType = true;
+
+    if (selectedType === "AC") {
+      matchesType = category === "ac";
+    } else if (selectedType === "Non AC") {
+      matchesType = category === "non ac" || category === "non-ac";
+    } else if (selectedType === "Seater") {
+      matchesType = busType === "seater";
+    } else if (selectedType === "Sleeper") {
+      matchesType = busType === "sleeper";
+    } else if (selectedType === "Semi-Sleeper") {
+      matchesType = busType === "semi-sleeper";
     }
 
-    navigate(
-      `/buses?from=${encodeURIComponent(source)}&to=${encodeURIComponent(destination)}&date=${journeyDate}`,
+    return (
+      matchesSource &&
+      matchesDestination &&
+      matchesDate &&
+      matchesPrice &&
+      matchesType
     );
+  });
+
+  const resetFilters = () => {
+    setSource("");
+    setDestination("");
+    setJourneyDate("");
+    setPrice(5000);
+    setSelectedType("All");
   };
 
   return (
-    <div className="min-h-screen bg-[#020617] w-full">
+    <div className="min-h-screen bg-[#121212] text-white w-full">
+
       {/* Search Section */}
-      <div
-        className="w-full bg-[#0f172a] border-b border-blue-500/20
-        px-4 md:px-8 py-8"
-      >
-        <div className="max-w-[1200px] mx-auto">
-          <div
-            className="grid grid-cols-1 sm:grid-cols-2
-            lg:grid-cols-[1fr_45px_1fr_1fr_150px]
-            gap-4 items-end"
-          >
+      <div className="w-full bg-black border-b border-neutral-800 px-4 md:px-8 py-7">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_44px_1fr_1fr_140px] gap-4 items-end">
+
             {/* FROM */}
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-bold tracking-[2px] text-blue-300">
+              <label className="text-[11px] font-bold tracking-widest text-[#B3B3B3]">
                 FROM
               </label>
 
-              <div
-                className="flex items-center gap-3 h-[55px] px-4
-                rounded-xl bg-[#020617] border border-blue-500/30
-                transition-all duration-300 focus-within:border-blue-400
-                focus-within:shadow-[0_0_15px_rgba(59,130,246,0.15)]"
-              >
-                <MapPin size={20} className="text-blue-400 shrink-0" />
-
+              <div className="flex items-center gap-3 h-12 px-4 rounded-xl bg-[#181818] border border-neutral-800 focus-within:border-[#1DB954] transition-colors">
+                <MapPin size={18} className="text-[#1DB954] shrink-0" />
                 <input
                   type="text"
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
                   placeholder="Select source city..."
-                  className="w-full bg-transparent outline-none
-                    text-white text-sm placeholder:text-gray-500"
+                  className="w-full bg-transparent outline-none text-white text-sm placeholder:text-[#6A6A6A]"
                 />
               </div>
             </div>
@@ -76,61 +150,45 @@ const ExploreBuses = () => {
               <button
                 type="button"
                 onClick={handleSwap}
-                className="w-11 h-11 rounded-full border border-blue-500/30
-                  bg-blue-500/10 text-blue-400 flex items-center
-                  justify-center hover:bg-blue-600 hover:text-white
-                  transition-all duration-300 hover:rotate-180"
+                className="w-11 h-11 rounded-full border border-neutral-800 bg-[#181818] text-[#1DB954] flex items-center justify-center hover:bg-[#282828] transition-all duration-300 hover:rotate-180"
                 title="Swap locations"
               >
-                <ArrowRightLeft size={20} />
+                <ArrowRightLeft size={18} />
               </button>
             </div>
 
             {/* TO */}
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-bold tracking-[2px] text-blue-300">
+              <label className="text-[11px] font-bold tracking-widest text-[#B3B3B3]">
                 TO
               </label>
 
-              <div
-                className="flex items-center gap-3 h-[55px] px-4
-                rounded-xl bg-[#020617] border border-blue-500/30
-                transition-all duration-300 focus-within:border-blue-400
-                focus-within:shadow-[0_0_15px_rgba(59,130,246,0.15)]"
-              >
-                <MapPinned size={20} className="text-blue-400 shrink-0" />
-
+              <div className="flex items-center gap-3 h-12 px-4 rounded-xl bg-[#181818] border border-neutral-800 focus-within:border-[#1DB954] transition-colors">
+                <MapPinned size={18} className="text-[#1DB954] shrink-0" />
                 <input
                   type="text"
                   value={destination}
                   onChange={(e) => setDestination(e.target.value)}
                   placeholder="Select destination..."
-                  className="w-full bg-transparent outline-none
-                    text-white text-sm placeholder:text-gray-500"
+                  className="w-full bg-transparent outline-none text-white text-sm placeholder:text-[#6A6A6A]"
                 />
               </div>
             </div>
 
             {/* DATE */}
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-bold tracking-[2px] text-blue-300">
+              <label className="text-[11px] font-bold tracking-widest text-[#B3B3B3]">
                 JOURNEY DATE
               </label>
 
-              <div
-                className="flex items-center gap-3 h-[55px] px-4
-                rounded-xl bg-[#020617] border border-blue-500/30
-                transition-all duration-300 focus-within:border-blue-400"
-              >
-                <CalendarDays size={20} className="text-blue-400 shrink-0" />
-
+              <div className="flex items-center gap-3 h-12 px-4 rounded-xl bg-[#181818] border border-neutral-800 focus-within:border-[#1DB954] transition-colors">
+                <CalendarDays size={18} className="text-[#1DB954] shrink-0" />
                 <input
                   type="date"
                   value={journeyDate}
                   onChange={(e) => setJourneyDate(e.target.value)}
                   min={new Date().toLocaleDateString("en-CA")}
-                  className="w-full bg-transparent outline-none
-                    text-white text-sm"
+                  className="w-full bg-transparent outline-none text-white text-sm"
                 />
               </div>
             </div>
@@ -138,64 +196,101 @@ const ExploreBuses = () => {
             {/* SEARCH */}
             <button
               type="button"
-              onClick={handleSearch}
-              className="w-full h-[55px] text-white font-bold
-                bg-blue-600 hover:bg-blue-500
-                flex justify-center items-center gap-3
-                rounded-xl transition-all duration-300
-                hover:scale-95 hover:shadow-[0_0_20px_rgba(59,130,246,0.4)]"
+              onClick={() => {
+                if (!source.trim() || !destination.trim() || !journeyDate) {
+                  alert("Please enter source, destination and journey date");
+                }
+              }}
+              className="w-full h-12 text-black font-bold text-sm bg-[#1DB954] hover:bg-[#1ED760] flex justify-center items-center gap-2 rounded-full transition-colors"
             >
-              <Search size={19} />
+              <Search size={17} strokeWidth={2.5} />
               <span>Search</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Bus results will go here */}
-      <div className="max-w-[1200px] mx-auto px-4 py-10">
-        <h1 className="text-[var(--color-yellow)] text-3xl font-extrabold">
-          Explore Buses
-        </h1>
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-4 md:px-8 py-8">
 
-        <p className="text-gray-400 mt-3">
-          Find your perfect bus and discover your next destination.
-        </p>
-      </div>
-      <div className="max-w-[1200px] flex gap-6 mx-auto px-3 py-5">
-        <div>
-          <div className="w-[260px] shrink-0 h-fit sticky top-24 p-4 bg-[var(--color-dark-secondary)] rounded-xl">
-            <div className="flex text-gray-400 justify-between font-bold border-b border-gray-700 pb-3">
-              <p>FILTERS</p>
+        <div className="mb-6">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-white">
+            Explore Buses
+          </h1>
+
+          <p className="text-sm text-[#B3B3B3] mt-1">
+            Showing {filteredBuses.length} of {publicTrips.length} available trips
+          </p>
+        </div>
+
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
+
+          {/* Filters Sidebar */}
+          <aside className="w-full lg:w-[250px] shrink-0 lg:sticky lg:top-6 p-5 bg-[#181818] border border-neutral-800/80 rounded-xl">
+
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+              <p className="text-xs font-bold tracking-wider text-white uppercase">
+                Filters
+              </p>
+
               <button
-                className="text-sm text-blue-400 hover:text-blue-300"
-                onClick={() => setPrice(2000)}
+                type="button"
+                className="text-xs font-semibold text-[#1DB954] hover:text-[#1ED760]"
+                onClick={resetFilters}
               >
                 Reset All
               </button>
             </div>
 
-            <div className="text-gray-400 font-semibold">
-              <p className="text-gray-500 font-bold mb-3 mt-4">Bus Type</p>
+            {/* Bus Type */}
+            <div className="mt-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#B3B3B3] mb-3">
+                Bus Type
+              </p>
 
-              {["All", "Non AC", "AC", "Luxury", "Sleeper", "Executive"].map(
-                (type) => (
-                  <p
-                    key={type}
-                    className="flex gap-2 items-center mb-3 hover:text-[var(--color-yellow)] cursor-pointer"
-                  >
-                    <CircleDot size={17} />
-                    {type}
-                  </p>
-                ),
-              )}
+              <div className="space-y-1">
+                {[
+                  "All",
+                  "AC",
+                  "Non AC",
+                  "Seater",
+                  "Sleeper",
+                  "Semi-Sleeper",
+                ].map((type) => {
+                  const active = selectedType === type;
 
-              <div className="border-t border-gray-700 mt-5 pt-4">
-                <p className="text-gray-500 font-bold mb-4">Price Range</p>
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setSelectedType(type)}
+                      className={`w-full flex gap-2.5 items-center px-2.5 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        active
+                          ? "bg-[#282828] text-white"
+                          : "text-[#B3B3B3] hover:bg-[#282828]/60 hover:text-white"
+                      }`}
+                    >
+                      <CircleDot
+                        size={15}
+                        className={active ? "text-[#1DB954]" : "text-[#6A6A6A]"}
+                      />
+                      {type}
+                    </button>
+                  );
+                })}
+              </div>
 
-                <div className="flex justify-between text-sm mb-3">
-                  <span>₹200</span>
-                  <span className="text-blue-400 font-bold">₹{price}</span>
+              {/* Price Filter */}
+              <div className="border-t border-neutral-800 mt-5 pt-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#B3B3B3] mb-3">
+                  Max Price
+                </p>
+
+                <div className="flex justify-between text-xs mb-2">
+                  <span className="text-[#B3B3B3]">₹200</span>
+                  <span className="text-[#1DB954] font-bold text-sm">
+                    ₹{price}
+                  </span>
                 </div>
 
                 <input
@@ -205,292 +300,155 @@ const ExploreBuses = () => {
                   step="100"
                   value={price}
                   onChange={(e) => setPrice(Number(e.target.value))}
-                  className="w-full accent-blue-500 cursor-pointer"
+                  className="w-full accent-[#1DB954] cursor-pointer"
                 />
 
-                <div className="flex justify-between text-xs text-gray-500 mt-2">
+                <div className="flex justify-between text-[11px] text-[#6A6A6A] mt-1">
                   <span>₹200</span>
                   <span>₹5000</span>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-        {/* bus cards are showing herer !! */}
-        <div className="flex-1 min-w-0 flex flex-col gap-3">
-          <div className="w-[900px] h-[250px] p-3 flex justify-between bg-[var(--color-dark-secondary)] rounded-xl">
-            <div className="w-[600px]">
-              <p className="text-[var(--color-yellow)] text-2xl font-bold">
-                Kalosona Travels
-              </p>
-              <div className="flex text-gray-500 font-semibold mt-2 gap-6">
-                <p>A/C sleepers(2+1)</p>
-                <p>30 seats left</p>
-              </div>
-              <div className="flex justify-between">
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    12:35 <span className="text-gray-400 text-2xl">21 DEC</span>
-                  </p>
-                  <p className="text-gray-400">MG Road , kochi</p>
-                </div>
+          </aside>
 
-                <p className="text-blue-700 font-bold mt-2 text-2xl flex items-center gap-1">
-                  08<span className="text-gray-400">hrs</span>20
-                  <span className="text-gray-400">mins</span>
-                </p>
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    08:35 <span className="text-gray-400 text-2xl">22 DEC</span>
-                  </p>
-                  <p className="text-gray-400">RP Mall, Pakkad</p>
-                </div>
-              </div>
-            </div>
-            <div className="border "></div>
-            {/* book your bus */}
-            <div className="flex">
-              <div className="flex flex-col justify-center items-center gap-3">
-                <p className="text-gray-400 font-bold text-xl">Ticket Fare</p>
-                <p className="text-[var(--color-yellow)] font-bold text-xl">
-                  INR 1200
-                </p>
-                <NavLink className="text-white px-7 py-2 rounded-xl font-bold text-lg bg-blue-500">
-                  Select Seats
-                </NavLink>
-              </div>
-            </div>
-          </div>
-          <div className="w-[900px] h-[250px] p-3 flex justify-between bg-[var(--color-dark-secondary)] rounded-xl">
-            <div className="w-[600px]">
-              <p className="text-[var(--color-yellow)] text-2xl font-bold">
-                Kalosona Travels
-              </p>
-              <div className="flex text-gray-500 font-semibold mt-2 gap-6">
-                <p>A/C sleepers(2+1)</p>
-                <p>30 seats left</p>
-              </div>
-              <div className="flex justify-between">
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    12:35 <span className="text-gray-400 text-2xl">21 DEC</span>
-                  </p>
-                  <p className="text-gray-400">MG Road , kochi</p>
-                </div>
+          {/* Bus Cards */}
+          <div className="flex-1 min-w-0 w-full">
 
-                <p className="text-blue-700 font-bold mt-2 text-2xl flex items-center gap-1">
-                  08<span className="text-gray-400">hrs</span>20
-                  <span className="text-gray-400">mins</span>
+            {loading ? (
+              <div className="bg-[#181818] border border-neutral-800 rounded-xl p-10 text-center">
+                Loading available trips...
+              </div>
+            ) : filteredBuses.length === 0 ? (
+              <div className="bg-[#181818] border border-neutral-800 rounded-xl p-10 text-center">
+                <p className="text-base font-semibold text-white">
+                  No buses match your filters
                 </p>
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    08:35 <span className="text-gray-400 text-2xl">22 DEC</span>
-                  </p>
-                  <p className="text-gray-400">RP Mall, Pakkad</p>
-                </div>
-              </div>
-            </div>
-            <div className="border "></div>
-            {/* book your bus */}
-            <div className="flex">
-              <div className="flex flex-col justify-center items-center gap-3">
-                <p className="text-gray-400 font-bold text-xl">Ticket Fare</p>
-                <p className="text-[var(--color-yellow)] font-bold text-xl">
-                  INR 1200
+                <p className="text-sm text-[#B3B3B3] mt-1">
+                  Try changing your search or filters.
                 </p>
-                <NavLink className="text-white px-7 py-2 rounded-xl font-bold text-lg bg-blue-500">
-                  Select Seats
-                </NavLink>
               </div>
-            </div>
-          </div>
-          {/* all bus cars are showing  */}
-          <div className="w-[900px] h-[250px] p-3 flex justify-between bg-[var(--color-dark-secondary)] rounded-xl">
-            <div className="w-[600px]">
-              <p className="text-[var(--color-yellow)] text-2xl font-bold">
-                Kalosona Travels
-              </p>
-              <div className="flex text-gray-500 font-semibold mt-2 gap-6">
-                <p>A/C sleepers(2+1)</p>
-                <p>30 seats left</p>
-              </div>
-              <div className="flex justify-between">
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    12:35 <span className="text-gray-400 text-2xl">21 DEC</span>
-                  </p>
-                  <p className="text-gray-400">MG Road , kochi</p>
-                </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
 
-                <p className="text-blue-700 font-bold mt-2 text-2xl flex items-center gap-1">
-                  08<span className="text-gray-400">hrs</span>20
-                  <span className="text-gray-400">mins</span>
-                </p>
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    08:35 <span className="text-gray-400 text-2xl">22 DEC</span>
-                  </p>
-                  <p className="text-gray-400">RP Mall, Pakkad</p>
-                </div>
-              </div>
-            </div>
-            <div className="border "></div>
-            {/* book your bus */}
-            <div className="flex">
-              <div className="flex flex-col justify-center items-center gap-3">
-                <p className="text-gray-400 font-bold text-xl">Ticket Fare</p>
-                <p className="text-[var(--color-yellow)] font-bold text-xl">
-                  INR 1200
-                </p>
-                <NavLink className="text-white px-7 py-2 rounded-xl font-bold text-lg bg-blue-500">
-                  Select Seats
-                </NavLink>
-              </div>
-            </div>
-          </div>
-          <div className="w-[900px] h-[250px] p-3 flex justify-between bg-[var(--color-dark-secondary)] rounded-xl">
-            <div className="w-[600px]">
-              <p className="text-[var(--color-yellow)] text-2xl font-bold">
-                Kalosona Travels
-              </p>
-              <div className="flex text-gray-500 font-semibold mt-2 gap-6">
-                <p>A/C sleepers(2+1)</p>
-                <p>30 seats left</p>
-              </div>
-              <div className="flex justify-between">
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    12:35 <span className="text-gray-400 text-2xl">21 DEC</span>
-                  </p>
-                  <p className="text-gray-400">MG Road , kochi</p>
-                </div>
+                {filteredBuses.map((trip) => {
+                  const bus = trip.busId;
 
-                <p className="text-blue-700 font-bold mt-2 text-2xl flex items-center gap-1">
-                  08<span className="text-gray-400">hrs</span>20
-                  <span className="text-gray-400">mins</span>
-                </p>
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    08:35 <span className="text-gray-400 text-2xl">22 DEC</span>
-                  </p>
-                  <p className="text-gray-400">RP Mall, Pakkad</p>
-                </div>
-              </div>
-            </div>
-            <div className="border "></div>
-            {/* book your bus */}
-            <div className="flex">
-              <div className="flex flex-col justify-center items-center gap-3">
-                <p className="text-gray-400 font-bold text-xl">Ticket Fare</p>
-                <p className="text-[var(--color-yellow)] font-bold text-xl">
-                  INR 1200
-                </p>
-                <NavLink className="text-white px-7 py-2 rounded-xl font-bold text-lg bg-blue-500">
-                  Select Seats
-                </NavLink>
-              </div>
-            </div>
-          </div>
-          <div className="w-[900px] h-[250px] p-3 flex justify-between bg-[var(--color-dark-secondary)] rounded-xl">
-            <div className="w-[600px]">
-              <p className="text-[var(--color-yellow)] text-2xl font-bold">
-                Kalosona Travels
-              </p>
-              <div className="flex text-gray-500 font-semibold mt-2 gap-6">
-                <p>A/C sleepers(2+1)</p>
-                <p>30 seats left</p>
-              </div>
-              <div className="flex justify-between">
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    12:35 <span className="text-gray-400 text-2xl">21 DEC</span>
-                  </p>
-                  <p className="text-gray-400">MG Road , kochi</p>
-                </div>
+                  return (
+                    <div
+                      key={trip._id}
+                      className="bg-[#181818] hover:bg-[#282828] transition-colors border border-neutral-800/80 rounded-xl p-5 flex flex-col justify-between gap-4"
+                    >
 
-                <p className="text-blue-700 font-bold mt-2 text-2xl flex items-center gap-1">
-                  08<span className="text-gray-400">hrs</span>20
-                  <span className="text-gray-400">mins</span>
-                </p>
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    08:35 <span className="text-gray-400 text-2xl">22 DEC</span>
-                  </p>
-                  <p className="text-gray-400">RP Mall, Pakkad</p>
-                </div>
-              </div>
-            </div>
-            <div className="border "></div>
-            {/* book your bus */}
-            <div className="flex">
-              <div className="flex flex-col justify-center items-center gap-3">
-                <p className="text-gray-400 font-bold text-xl">Ticket Fare</p>
-                <p className="text-[var(--color-yellow)] font-bold text-xl">
-                  INR 1200
-                </p>
-                <NavLink className="text-white px-7 py-2 rounded-xl font-bold text-lg bg-blue-500">
-                  Select Seats
-                </NavLink>
-              </div>
-            </div>
-          </div>
-          <div className="w-[900px] h-[250px] p-3 flex justify-between bg-[var(--color-dark-secondary)] rounded-xl">
-            <div className="w-[600px]">
-              <p className="text-[var(--color-yellow)] text-2xl font-bold">
-                Kalosona Travels
-              </p>
-              <div className="flex text-gray-500 font-semibold mt-2 gap-6">
-                <p>A/C sleepers(2+1)</p>
-                <p>30 seats left</p>
-              </div>
-              <div className="flex justify-between">
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    12:35 <span className="text-gray-400 text-2xl">21 DEC</span>
-                  </p>
-                  <p className="text-gray-400">MG Road , kochi</p>
-                </div>
+                      {/* Header */}
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <h2 className="text-base font-bold text-white leading-snug">
+                            {trip.companyId?.companyName ||
+                              trip.companyId?.name ||
+                              bus.busName}
+                          </h2>
 
-                <p className="text-blue-700 font-bold mt-2 text-2xl flex items-center gap-1">
-                  08<span className="text-gray-400">hrs</span>20
-                  <span className="text-gray-400">mins</span>
-                </p>
-                <div>
-                  <p className="text-blue-700 font-bold mt-2 flex gap-3 text-4xl items-center">
-                    08:35 <span className="text-gray-400 text-2xl">22 DEC</span>
-                  </p>
-                  <p className="text-gray-400">RP Mall, Pakkad</p>
-                </div>
+                          <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#1DB954]/15 text-[#1DB954] shrink-0">
+                            {bus.category}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs text-[#B3B3B3] mt-1.5">
+                          <span>{bus.busType}</span>
+
+                          <span className="flex items-center gap-1">
+                            <Users size={13} />
+                            {trip.availableSeats} left
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Timing and Route */}
+                      <div className="bg-[#121212] rounded-lg p-3.5 border border-neutral-800/80 space-y-2.5">
+
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-lg font-extrabold text-white">
+                              {formatTime(trip.departureDateTime)}
+                            </p>
+
+                            <p className="text-[11px] text-[#B3B3B3]">
+                              {formatDate(trip.departureDateTime)}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-col items-center px-2">
+                            <span className="text-[11px] text-[#B3B3B3] flex items-center gap-1">
+                              <Clock size={11} className="text-[#1DB954]" />
+                              {getDuration(
+                                trip.departureDateTime,
+                                trip.arrivalDateTime
+                              )}
+                            </span>
+
+                            <div className="w-12 h-[1px] bg-neutral-700 my-1" />
+                          </div>
+
+                          <div className="text-right">
+                            <p className="text-lg font-extrabold text-white">
+                              {formatTime(trip.arrivalDateTime)}
+                            </p>
+
+                            <p className="text-[11px] text-[#B3B3B3]">
+                              {formatDate(trip.arrivalDateTime)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs text-[#B3B3B3] pt-2 border-t border-neutral-800/80 gap-2">
+                          <span className="truncate">{bus.source}</span>
+                          <span className="text-[#1DB954]">→</span>
+                          <span className="truncate text-right">
+                            {bus.destination}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Fare and Select Seats */}
+                      <div className="flex items-center justify-between pt-1">
+                        <div>
+                          <p className="text-[11px] text-[#B3B3B3]">
+                            Ticket Fare
+                          </p>
+
+                          <p className="text-lg font-extrabold text-white">
+                            ₹{trip.fare}
+                          </p>
+                        </div>
+
+                        <NavLink
+                          to="/select-seats"
+                          state={{
+                            tripId: trip._id,
+                            busId: bus._id,
+                            bus: {
+                              name: bus.busName,
+                              type: bus.busType,
+                              category: bus.category,
+                              from: bus.source,
+                              to: bus.destination,
+                              departure: formatTime(trip.departureDateTime),
+                              arrival: formatTime(trip.arrivalDateTime),
+                              fare: trip.fare,
+                              date: formatDate(trip.departureDateTime),
+                            },
+                          }}
+                          className="px-5 py-2.5 rounded-full font-bold text-xs bg-[#1DB954] hover:bg-[#1ED760] text-black transition-colors"
+                        >
+                          Select Seats
+                        </NavLink>
+                      </div>
+                    </div>
+                  );
+                })}
+
               </div>
-            </div>
-            <div className="border "></div>
-            {/* book your bus */}
-            <div className="flex">
-              <div className="flex flex-col justify-center items-center gap-3">
-                <p className="text-gray-400 font-bold text-xl">Ticket Fare</p>
-                <p className="text-[var(--color-yellow)] font-bold text-xl">
-                  INR 12000
-                </p>
-                <NavLink
-                  to="/select-seats"
-                  state={{
-                    bus: {
-                      name: "Kalosona Travels",
-                      type: "A/C Sleeper (2+1)",
-                      from: "MG Road, Kochi",
-                      to: "RP Mall, Pakkad",
-                      departure: "12:35",
-                      arrival: "08:35",
-                      fare: 1200,
-                      date: journeyDate,
-                    },
-                  }}
-                  className="text-white px-7 py-2 rounded-xl font-bold text-lg bg-blue-500"
-                >
-                  Select Seats
-                </NavLink>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

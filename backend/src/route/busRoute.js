@@ -96,7 +96,7 @@ route.post(
     { name: "busImage", maxCount: 1 },
     { name: "destinationImage", maxCount: 1 },
   ]),
-  buscontroller.createBus
+  buscontroller.createBus,
 );
 
 /**
@@ -117,6 +117,8 @@ route.post(
  *         description: Internal server error
  */
 route.get("/company/get-buses", auth.verifyToken, buscontroller.getAllbus);
+
+route.get("/all/bus", buscontroller.getPublicBus);
 
 /**
  * @swagger
@@ -172,7 +174,15 @@ route.get("/company/get-bus/:id", auth.verifyToken, buscontroller.getbusByid);
  *       500:
  *         description: Internal server error
  */
-route.patch("/company/get-bus/:id", auth.verifyToken, buscontroller.getbusByidUpdate);
+route.patch(
+  "/company/get-bus/:id",
+  auth.verifyToken,
+  upload.fields([
+    { name: "busImage", maxCount: 1 },
+    { name: "destinationImage", maxCount: 1 },
+  ]),
+  buscontroller.getbusByidUpdate,
+);
 
 /**
  * @swagger
@@ -200,6 +210,6 @@ route.patch("/company/get-bus/:id", auth.verifyToken, buscontroller.getbusByidUp
  *       500:
  *         description: Internal server error
  */
-route.patch("/compamy/delete/:id", auth.verifyToken, buscontroller.softDelete);
+route.patch("/company/delete/:id", auth.verifyToken, buscontroller.softDelete);
 
 module.exports = route;

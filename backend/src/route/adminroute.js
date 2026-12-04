@@ -1,5 +1,6 @@
 const express = require("express")
 const adminController = require("../controller/adminController")
+const authMiddleware = require("../middleware/authMiddleware")
 const route = express.Router()
 /**
  * @swagger
@@ -16,7 +17,7 @@ const route = express.Router()
  *       500:
  *         description: Internal server error
  */
-route.get("/admin/companies/pending", adminController.getpendingCompanies)
+route.get("/admin/companies/pending",authMiddleware.verifyToken, adminController.getpendingCompanies)
 /**
  * @swagger
  * /api/admin/companies/{id}/approve:
@@ -42,7 +43,7 @@ route.get("/admin/companies/pending", adminController.getpendingCompanies)
  *       500:
  *         description: Internal server error
  */
-route.patch("/admin/companies/:id/approve", adminController.approveCompanies)
+route.patch("/admin/companies/:id/approve",authMiddleware.verifyToken, adminController.approveCompanies)
 /**
  * @swagger
  * /api/admin/companies/{id}/reject:
@@ -68,6 +69,10 @@ route.patch("/admin/companies/:id/approve", adminController.approveCompanies)
  *       500:
  *         description: Internal server error
  */
-route.patch("/admin/companies/:id/reject", adminController.rejectCompanies)
+route.patch("/admin/companies/:id/reject", authMiddleware.verifyToken, adminController.rejectCompanies)
+
+route.get("/admin/alluser", authMiddleware.verifyToken, adminController.getAllUser)
+
+route.get("/admin/allcompany",  adminController.getCompany)
 
 module.exports = route

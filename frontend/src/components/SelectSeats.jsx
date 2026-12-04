@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Armchair,
   BedDouble,
@@ -6,277 +6,420 @@ import {
   CalendarDays,
   Clock3,
   MapPin,
+  MapPinned,
+  Users,
 } from "lucide-react";
-import { useNavigate , useLocation} from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import toast from "react-hot-toast";
+
+import { getTripSeats, reserveSeat } from "@/features/bus/tripSlice";
+
+// Seat Button
+const SeatButton = ({
+  id,
+  seatNumber,
+  sleeper = false,
+  isBooked,
+  isSelected,
+  onToggle,
+}) => {
+  return (
+    <button
+      type="button"
+      disabled={isBooked}
+      onClick={() => onToggle(seatNumber)}
+      title={isBooked ? `${id} (Unavailable)` : id}
+      className={`flex flex-col items-center justify-center border transition-all duration-150 ${
+        sleeper ? "w-full h-14 rounded-lg" : "w-11 h-11 rounded-lg"
+      } ${
+        isBooked
+          ? "bg-[#202020] border-neutral-800 text-[#6A6A6A] cursor-not-allowed"
+          : isSelected
+            ? "bg-[#1DB954] border-[#1ED760] text-black shadow-[0_0_14px_rgba(29,185,84,0.35)]"
+            : "bg-[#262626] border-neutral-700/80 text-white hover:border-[#1DB954] hover:bg-[#2E2E2E] cursor-pointer"
+      }`}
+    >
+      {sleeper ? <BedDouble size={18} /> : <Armchair size={17} />}
+      <span className="text-[10px] font-bold leading-none mt-0.5">{id}</span>
+    </button>
+  );
+};
 
 const SelectSeats = () => {
-  const [busType, setBusType] = useState("seater");
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const { tripSeats, loading } = useSelector((state) => state.trip);
+
+  const { tripId, busId, bus = {} } = location.state || {};
+
   const [selectedSeats, setSelectedSeats] = useState([]);
-  const navigate = useNavigate()
-  const location = useLocation()
+  const [reserving, setReserving] = useState(false);
 
-  const bus = location.state?.bus || {};
+  // Fetch real seats for selected trip
+  useEffect(() => {
+    if (tripId) {
+      dispatch(getTripSeats(tripId));
+    }
+  }, [dispatch, tripId]);
 
+  // Bus information
+  const isSleeper = bus.type?.toLowerCase().includes("sleeper");
 
-  const bookedSeats = ["S2", "S7", "S14", "L3", "L8"];
+  const busName = bus.name || "Bus";
+  const fromCity = bus.from || "Source";
+  const toCity = bus.to || "Destination";
+  const departureTime = bus.departure || "--:--";
+  const arrivalTime = bus.arrival || "--:--";
+  const journeyDate = bus.date || "Journey date";
 
-  const seatPrice = busType === "seater" ? 650 : 950;
+  const seatPrice = Number(bus.fare || 0);
 
-  const toggleSeat = (seat) => {
-    if (bookedSeats.includes(seat)) return;
+  // Toggle selected seat
+  const toggleSeat = (seatNumber) => {
+    const seat = tripSeats.find((item) => item.seatNumber === seatNumber);
+
+    if (!seat || seat.status !== "available") return;
 
     setSelectedSeats((prev) =>
-      prev.includes(seat)
-        ? prev.filter((item) => item !== seat)
-        : [...prev, seat],
+      prev.includes(seatNumber)
+        ? prev.filter((item) => item !== seatNumber)
+        : [...prev, seatNumber],
     );
   };
 
-  const changeBusType = (type) => {
-    setBusType(type);
-    setSelectedSeats([]);
+  // Calculate journey duration
+  const getDuration = () => {
+    if (!bus.departureDateTime || !bus.arrivalDateTime) {
+      return "";
+    }
+
+    const difference =
+      new Date(bus.arrivalDateTime).getTime() -
+      new Date(bus.departureDateTime).getTime();
+
+    const hours = Math.floor(difference / (1000 * 60 * 60));
+    const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+
+    return `${hours}h ${minutes}m`;
   };
 
   const totalFare = selectedSeats.length * seatPrice;
 
-  const Seat = ({ id, sleeper = false }) => {
-    const isBooked = bookedSeats.includes(id);
-    const isSelected = selectedSeats.includes(id);
+  // Reserve selected seats
+  const handleContinue = async () => {
+    if (!tripId) {
+      toast.error("Trip information is missing");
+      return;
+    }
 
-    return (
-      <button
-        type="button"
-        disabled={isBooked}
-        onClick={() => toggleSeat(id)}
-        className={`flex items-center justify-center border transition-all duration-200
-          ${sleeper ? "w-full h-14 rounded-lg" : "w-11 h-11 rounded-lg"}
-          ${
-            isBooked
-              ? "bg-slate-700 border-slate-600 text-slate-400 cursor-not-allowed"
-              : isSelected
-                ? "bg-blue-600 border-blue-400 text-white shadow-[0_0_12px_rgba(59,130,246,0.4)]"
-                : "bg-slate-800 border-slate-600 text-blue-300 hover:border-blue-400 hover:bg-blue-500/20"
-          }`}
-      >
-        {sleeper ? <BedDouble size={20} /> : <Armchair size={20} />}
-      </button>
-    );
+    if (selectedSeats.length === 0) {
+      toast.error("Please select at least one seat");
+      return;
+    }
+
+    try {
+      setReserving(true);
+
+      for (const seatNumber of selectedSeats) {
+        await dispatch(reserveSeat({ tripId, seatNumber })).unwrap();
+      }
+
+      toast.success("Seats reserved successfully!");
+
+      navigate("/passenger-details", {
+        state: {
+          bus,
+          tripId,
+          busId,
+          selectedSeats,
+          totalFare,
+        },
+      });
+    } catch (error) {
+      toast.error(
+        typeof error === "string"
+          ? error
+          : "Unable to reserve seats. Please try again.",
+      );
+
+      setSelectedSeats([]);
+      dispatch(getTripSeats(tripId));
+    } finally {
+      setReserving(false);
+    }
   };
 
+  // Missing trip information
+  if (!tripId) {
+    return (
+      <div className="min-h-screen bg-[#151515] text-white flex flex-col items-center justify-center px-4">
+        <h2 className="text-xl font-bold">Trip information not found</h2>
+        <p className="text-sm text-[#B3B3B3] mt-2">
+          Please select a bus from the Explore page.
+        </p>
+        <button
+          onClick={() => navigate("/explore")}
+          className="mt-5 px-6 py-3 rounded-full bg-[#1DB954] text-black font-bold"
+        >
+          Explore Buses
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#020617] text-white">
-      {/* Journey Information */}
-      <div className="bg-[#0f172a] border-b border-blue-500/20">
-        <div className="max-w-[1200px] mx-auto px-4 py-7">
-          <p className="text-blue-400 text-sm font-bold tracking-widest mb-3">
-            SELECT YOUR SEATS
+    <div className="min-h-screen bg-[#151515] text-white">
+      {/* Journey Strip */}
+      <div className="bg-[#1C1C1C] border-b border-neutral-800/80">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 ">
+          <button
+            onClick={() => navigate("/buses")}
+            className="flex mb-4 items-center gap-2 text-slate-400 hover:text-white transition-colors"
+          >
+            <ArrowLeft size={18} />
+            Back to Buses
+          </button>
+          <p className="text-[#1DB954] text-xs font-bold tracking-widest uppercase mb-2">
+            Step 1 • Select Your Seats
           </p>
 
-          <div className="flex flex-wrap justify-between items-center gap-5">
+          <div className="flex flex-wrap justify-between items-center gap-6">
             <div>
-              <p className="text-2xl font-bold">Kalosona Travels</p>
-              <p className="text-gray-400 text-sm mt-2">
-                A/C Sleeper & Seater • 2+1 / 2+2
+              <h1 className="text-xl md:text-2xl font-extrabold text-white">
+                {busName}
+              </h1>
+
+              <p className="text-[#B3B3B3] text-xs md:text-sm mt-1">
+                {bus.category || ""} • {bus.type || "Bus"}
               </p>
             </div>
 
-            <div className="flex items-center gap-8">
+            <div className="flex items-center gap-6 md:gap-10">
               <div>
-                <p className="text-2xl font-bold">08:30 AM</p>
-                <p className="text-gray-400 text-sm flex items-center gap-1 mt-1">
-                  <MapPin size={14} /> Kolkata
+                <p className="text-xl font-extrabold text-white">
+                  {departureTime}
+                </p>
+                <p className="text-[#B3B3B3] text-xs flex items-center gap-1 mt-0.5">
+                  <MapPin size={13} className="text-[#1DB954]" />
+                  {fromCity}
                 </p>
               </div>
 
-              <div className="text-center text-gray-400">
-                <Clock3 size={18} className="mx-auto mb-1" />
-                <p className="text-xs">8h 20m</p>
-                <div className="w-20 h-px bg-blue-500/50 mt-2" />
+              <div className="text-center text-[#B3B3B3]">
+                <Clock3 size={16} className="mx-auto mb-1 text-[#1DB954]" />
+                <p className="text-[11px] font-semibold">
+                  {getDuration() || "Journey"}
+                </p>
+                <div className="w-16 h-px bg-neutral-700 mt-1.5" />
               </div>
 
               <div>
-                <p className="text-2xl font-bold">04:50 PM</p>
-                <p className="text-gray-400 text-sm flex items-center gap-1 mt-1">
-                  <MapPin size={14} /> Digha
+                <p className="text-xl font-extrabold text-white">
+                  {arrivalTime}
+                </p>
+                <p className="text-[#B3B3B3] text-xs flex items-center gap-1 mt-0.5">
+                  <MapPinned size={13} className="text-[#1DB954]" />
+                  {toCity}
                 </p>
               </div>
             </div>
 
-            <div className="text-gray-400 text-sm flex items-center gap-2">
-              <CalendarDays size={17} className="text-blue-400" />
-              21 December 2026
+            <div className="text-[#B3B3B3] text-xs md:text-sm flex items-center gap-2 bg-[#262626] px-3.5 py-2 rounded-full border border-neutral-800">
+              <CalendarDays size={15} className="text-[#1DB954]" />
+              <span>{journeyDate}</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="max-w-[1200px] mx-auto px-4 py-10">
-        <h1 className="text-3xl font-extrabold mb-2">
-          Choose Your <span className="text-blue-400">Seats</span>
-        </h1>
+      <div className="max-w-7xl mx-auto px-4 md:px-8 py-9">
+        <div className="mb-7">
+          <h2 className="text-2xl md:text-3xl font-extrabold text-white">
+            Choose Your <span className="text-[#1DB954]">Seats</span>
+          </h2>
+          <p className="text-[#B3B3B3] text-sm mt-1">
+            Tap any available seat to add or remove it from your trip.
+          </p>
+        </div>
 
-        <p className="text-gray-400 mb-8">
-          Select your preferred seats and continue with your booking.
-        </p>
-
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8">
-          {/* Seat Selection */}
-          <div className="bg-[#0f172a] border border-blue-500/20 rounded-2xl p-5 md:p-7">
-            {/* Layout Switch */}
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-              <div>
-                <p className="font-bold text-lg">Bus Seat Layout</p>
-                <p className="text-gray-500 text-sm mt-1">
-                  Choose your seating preference
-                </p>
-              </div>
-
-              <div className="flex bg-[#020617] rounded-xl p-1">
-                <button
-                  onClick={() => changeBusType("seater")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition ${
-                    busType === "seater"
-                      ? "bg-blue-600 text-white"
-                      : "text-gray-400 hover:text-white"
-                  }`}
-                >
-                  <Armchair size={17} /> Seater
-                </button>
-
-                <button
-                  onClick={() => changeBusType("sleeper")}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition ${
-                    busType === "sleeper"
-                      ? "bg-blue-600 text-white"
-                      : "text-gray-400 hover:text-white"
-                  }`}
-                >
-                  <BedDouble size={17} /> Sleeper
-                </button>
-              </div>
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-7 items-start">
+          {/* Seat Selection Card */}
+          <div className="bg-[#1C1C1C] border border-neutral-800/80 rounded-2xl p-5 md:p-7">
+            {/* Seat Layout */}
+            <div className="pb-6 mb-6 border-b border-neutral-800">
+              <p className="font-bold text-base text-white">Seat Layout</p>
+              <p className="text-[#B3B3B3] text-xs mt-0.5">
+                {bus.type || "Seater"}
+              </p>
             </div>
 
-            {/* Seat Legend */}
-            <div className="flex flex-wrap gap-5 justify-center mb-8 text-sm text-gray-400">
+            {/* Legend */}
+            <div className="flex flex-wrap gap-6 justify-center mb-7 text-xs font-medium text-[#B3B3B3]">
               <div className="flex items-center gap-2">
-                <span className="w-4 h-4 rounded bg-slate-800 border border-slate-600" />
+                <span className="w-3.5 h-3.5 rounded bg-[#262626] border border-neutral-600" />
                 Available
               </div>
+
               <div className="flex items-center gap-2">
-                <span className="w-4 h-4 rounded bg-blue-600" />
+                <span className="w-3.5 h-3.5 rounded bg-[#1DB954]" />
                 Selected
               </div>
+
               <div className="flex items-center gap-2">
-                <span className="w-4 h-4 rounded bg-slate-700" />
-                Booked
+                <span className="w-3.5 h-3.5 rounded bg-[#202020] border border-neutral-800" />
+                Booked / Reserved
               </div>
             </div>
 
-            {/* Bus Layout */}
-            <div className="max-w-[390px] mx-auto border border-blue-500/30 rounded-[28px] p-5 bg-[#020617]">
-              {/* Driver */}
-              <div className="flex justify-end border-b border-slate-700 pb-5 mb-6">
-                <div className="flex flex-col items-center text-gray-500">
-                  <BusFront size={27} />
-                  <span className="text-[10px] mt-1">DRIVER</span>
+            {/* Bus Cabin */}
+            <div className="max-w-[380px] mx-auto border border-neutral-800 rounded-3xl p-5 bg-[#151515]">
+              <div className="flex items-center justify-between border-b border-neutral-800 pb-4 mb-5">
+                <span className="text-[11px] font-bold tracking-widest text-[#6A6A6A] uppercase">
+                  Front Cabin
+                </span>
+
+                <div className="flex items-center gap-1.5 text-[#B3B3B3]">
+                  <BusFront size={20} className="text-[#1DB954]" />
+                  <span className="text-[10px] font-bold tracking-wider">
+                    DRIVER
+                  </span>
                 </div>
               </div>
 
-              {busType === "seater" ? (
-                <div className="space-y-4">
-                  {Array.from({ length: 8 }, (_, row) => (
-                    <div
-                      key={row}
-                      className="grid grid-cols-[1fr_1fr_35px_1fr_1fr] gap-2 items-center"
-                    >
-                      <Seat id={`S${row * 4 + 1}`} />
-                      <Seat id={`S${row * 4 + 2}`} />
-                      <div />
-                      <Seat id={`S${row * 4 + 3}`} />
-                      <Seat id={`S${row * 4 + 4}`} />
-                    </div>
-                  ))}
-                </div>
+              {loading ? (
+                <p className="text-center text-[#B3B3B3] py-8">
+                  Loading seats...
+                </p>
+              ) : tripSeats.length === 0 ? (
+                <p className="text-center text-[#B3B3B3] py-8">
+                  No seats available for this trip.
+                </p>
               ) : (
-                <div className="space-y-4">
-                  {Array.from({ length: 8 }, (_, row) => (
-                    <div
-                      key={row}
-                      className="grid grid-cols-[1fr_1fr_30px_1fr] gap-2 items-center"
-                    >
-                      <Seat id={`L${row * 3 + 1}`} sleeper />
-                      <Seat id={`L${row * 3 + 2}`} sleeper />
-                      <div />
-                      <Seat id={`L${row * 3 + 3}`} sleeper />
-                    </div>
-                  ))}
+                <div className="space-y-3">
+                  {Array.from(
+                    {
+                      length: Math.ceil(tripSeats.length / (isSleeper ? 3 : 4)),
+                    },
+                    (_, row) => {
+                      const seatsPerRow = isSleeper ? 3 : 4;
+
+                      const rowSeats = tripSeats.slice(
+                        row * seatsPerRow,
+                        (row + 1) * seatsPerRow,
+                      );
+
+                      return (
+                        <div
+                          key={row}
+                          className={
+                            isSleeper
+                              ? "grid grid-cols-[1fr_1fr_24px_1fr] gap-2.5 items-center"
+                              : "grid grid-cols-[1fr_1fr_28px_1fr_1fr] gap-2 items-center justify-items-center"
+                          }
+                        >
+                          {rowSeats.slice(0, 2).map((seat) => (
+                            <SeatButton
+                              key={seat.seatNumber}
+                              id={`${isSleeper ? "L" : "S"}${seat.seatNumber}`}
+                              seatNumber={seat.seatNumber}
+                              sleeper={isSleeper}
+                              isBooked={seat.status !== "available"}
+                              isSelected={selectedSeats.includes(
+                                seat.seatNumber,
+                              )}
+                              onToggle={toggleSeat}
+                            />
+                          ))}
+
+                          <div />
+
+                          {rowSeats.slice(2).map((seat) => (
+                            <SeatButton
+                              key={seat.seatNumber}
+                              id={`${isSleeper ? "L" : "S"}${seat.seatNumber}`}
+                              seatNumber={seat.seatNumber}
+                              sleeper={isSleeper}
+                              isBooked={seat.status !== "available"}
+                              isSelected={selectedSeats.includes(
+                                seat.seatNumber,
+                              )}
+                              onToggle={toggleSeat}
+                            />
+                          ))}
+                        </div>
+                      );
+                    },
+                  )}
                 </div>
               )}
 
-              <p className="text-center text-gray-600 text-xs mt-7">
-                FRONT OF THE BUS
+              <p className="text-center text-[#6A6A6A] text-[11px] font-medium mt-6">
+                Rear of Bus
               </p>
             </div>
           </div>
 
           {/* Booking Summary */}
-          <div className="h-fit bg-[#0f172a] border border-blue-500/20 rounded-2xl p-5">
-            <h2 className="text-xl font-bold mb-5">Booking Summary</h2>
+          <div className="lg:sticky lg:top-24 bg-[#1C1C1C] border border-neutral-800/80 rounded-2xl p-6">
+            <h2 className="text-lg font-extrabold text-white mb-4">
+              Booking Summary
+            </h2>
 
-            <div className="border-b border-slate-700 pb-5 mb-5">
-              <p className="text-gray-400 text-sm mb-3">Selected Seats</p>
+            <div className="border-b border-neutral-800 pb-4 mb-4">
+              <p className="text-[#B3B3B3] text-xs font-semibold uppercase tracking-wider mb-2.5">
+                Selected Seats
+              </p>
 
               {selectedSeats.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {selectedSeats.map((seat) => (
                     <span
                       key={seat}
-                      className="px-3 py-1 rounded-lg bg-blue-500/15 border border-blue-500/30 text-blue-300 text-sm"
+                      className="px-3 py-1 rounded-full bg-[#1DB954]/15 border border-[#1DB954]/30 text-[#1DB954] text-xs font-bold"
                     >
-                      {seat}
+                      {`${isSleeper ? "L" : "S"}${seat}`}
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="text-gray-500 text-sm">No seats selected yet</p>
+                <p className="text-[#6A6A6A] text-xs">No seats selected yet</p>
               )}
             </div>
 
             <div className="space-y-3 text-sm">
-              <div className="flex justify-between text-gray-400">
+              <div className="flex justify-between text-[#B3B3B3]">
                 <span>Seats</span>
-                <span>{selectedSeats.length}</span>
+                <span className="text-white font-semibold">
+                  {selectedSeats.length}
+                </span>
               </div>
 
-              <div className="flex justify-between text-gray-400">
+              <div className="flex justify-between text-[#B3B3B3]">
                 <span>Price per seat</span>
-                <span>₹{seatPrice}</span>
+                <span className="text-white font-semibold">₹{seatPrice}</span>
               </div>
 
-              <div className="flex justify-between text-white font-bold text-lg border-t border-slate-700 pt-4">
+              <div className="flex justify-between text-white font-extrabold text-base border-t border-neutral-800 pt-3.5">
                 <span>Total Fare</span>
-                <span className="text-yellow-400">₹{totalFare}</span>
+                <span className="text-[#1DB954]">₹{totalFare}</span>
               </div>
             </div>
 
             <button
               type="button"
-              disabled={selectedSeats.length === 0}
-              onClick={() =>
-                navigate("/passenger-details", {
-                  state: {
-                    bus,
-                    selectedSeats,
-                  },
-                })
-              }
-              className="w-full mt-7 py-3 rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-500 disabled:bg-slate-700 disabled:text-gray-500 disabled:cursor-not-allowed transition"
+              disabled={selectedSeats.length === 0 || reserving || loading}
+              onClick={handleContinue}
+              className="w-full mt-6 py-3 rounded-full text-sm font-bold bg-[#1DB954] text-black hover:bg-[#1ED760] disabled:bg-[#262626] disabled:text-[#6A6A6A] disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
-              Continue
+              {reserving ? "Reserving Seats..." : "Continue"}
             </button>
 
-            <p className="text-gray-500 text-xs text-center mt-3">
+            <p className="text-[#6A6A6A] text-xs text-center mt-3">
               Select at least one seat to continue.
             </p>
           </div>

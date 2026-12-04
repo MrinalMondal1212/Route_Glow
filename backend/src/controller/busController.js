@@ -108,7 +108,7 @@ async createBus(req, res) {
   async getAllbus(req, res) {
     try {
       const company = req.user.id;
-      const getall = await busModel.find({ companyId: company });
+      const getall = await busModel.find({ companyId: company ,isDeleted: false });
       return res.status(statuscode.OK).json({
         success: true,
         message: "Shwoing all buses",
@@ -120,6 +120,26 @@ async createBus(req, res) {
         success: false,
         message: "Internal server error ",
       });
+    }
+  }
+  async getPublicBus(req, res) {
+    try {
+      
+      const getAll = await busModel.find({ isDeleted : false})
+      return res.status(statuscode.OK).json({
+        success: true,
+        message: "Showing all the pubilc ",
+        data: getAll,
+        length : getAll.length
+      })
+      
+    } catch (error) {
+      console.log(error)
+       return res.status(statuscode.SERVER_ERROR).json({
+        success: false,
+        message: "Internal server error ",
+      });
+      
     }
   }
   // get bus by Id
@@ -148,54 +168,94 @@ async createBus(req, res) {
   }
   // get bus by Id and update
   async getbusByidUpdate(req, res) {
-    try {
-      const id = req.params.id;
-      const company = req.user.id;
-      const {
-        busName,
-        busNumber,
-        busType,
-        category,
-        totalSeats,
-        description,
-        amenities,
-        source,
-        destination
-      } = req.body;
+  try {
+    const id = req.params.id;
+    const company = req.user.id;
 
-      const bus = await busModel.findOneAndUpdate(
-        { _id: id, companyId: company },
-        {
-          busName,
-          busNumber,
-          busType,
-          category,
-          totalSeats,
-          description,
-          amenities,
-          source, 
-          destination
-        },
-        { new: true, runValidators: true },
-      );
-      if (!bus) {
-        return res.status(statuscode.NOT_FOUND).json({
-          success: false,
-          message: "Id is not valid",
-        });
-      }
-      return res.status(statuscode.OK).json({
-        success: true,
-        message: "showing single bus by id",
-        data: bus,
-      });
-    } catch (error) {
-      return res.status(statuscode.SERVER_ERROR).json({
+    const {
+      busName,
+      busNumber,
+      busType,
+      category,
+      totalSeats,
+      description,
+      amenities,
+      source,
+      destination,
+    } = req.body;
+
+    const existingBus = await busModel.findOne({
+      _id: id,
+      companyId: company,
+    });
+
+    if (!existingBus) {
+      return res.status(statuscode.NOT_FOUND).json({
         success: false,
-        message: "Internal server error",
+        message: "Bus is not found",
       });
     }
+
+    // Check duplicate bus number
+    if (busNumber && busNumber !== existingBus.busNumber) {
+      const duplicate = await busModel.findOne({
+        busNumber,
+        _id: { $ne: id },
+      });
+
+      if (duplicate) {
+        return res.status(statuscode.BAD_REQUEST).json({
+          success: false,
+          message: "Bus number already exists",
+        });
+      }
+    }
+
+    // Update images only when new files are uploaded
+    if (req.files?.busImage?.[0]) {
+      existingBus.busImage = await uploadToCloudinary(
+        req.files.busImage[0].buffer,
+        "routeglow/buses"
+      );
+    }
+
+    if (req.files?.destinationImage?.[0]) {
+      existingBus.destinationImage = await uploadToCloudinary(
+        req.files.destinationImage[0].buffer,
+        "routeglow/destinations"
+      );
+    }
+
+    existingBus.busName = busName;
+    existingBus.busNumber = busNumber;
+    existingBus.busType = busType;
+    existingBus.category = category;
+    existingBus.totalSeats = totalSeats;
+    existingBus.description = description;
+    existingBus.source = source;
+    existingBus.destination = destination;
+
+    existingBus.amenities = amenities
+      ? JSON.parse(amenities)
+      : [];
+
+    await existingBus.save();
+
+    return res.status(statuscode.OK).json({
+      success: true,
+      message: "Bus updated successfully",
+      data: existingBus,
+    });
+
+  } catch (error) {
+    console.log("Update Bus Error:", error);
+
+    return res.status(statuscode.SERVER_ERROR).json({
+      success: false,
+      message: "Internal server error",
+    });
   }
+}
   // soft delete
   async softDelete(req, res) {
     try {
