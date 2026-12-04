@@ -14,12 +14,13 @@ const swaggerJsdoc = require("swagger-jsdoc");
 const swaggerOptions = require("../swagger.json");
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
-app.use(
-  cors({
-    origin: "http://localhost:5173",
-    credentials: true,
-  }),
-);
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    "https://route-glow.vercel.app"
+  ],
+  credentials: true
+}));
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
