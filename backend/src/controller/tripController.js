@@ -242,6 +242,30 @@ class tripcontroller {
           message: "Seats not found",
         });
       }
+      const trip = await tripModel.findById(id);
+
+if (!trip) {
+  return res.status(statuscode.NOT_FOUND).json({
+    success: false,
+    message: "Trip not found",
+  });
+}
+
+const now = new Date();
+
+trip.seats.forEach((seat) => {
+  if (
+    seat.status === "reserved" &&
+    seat.reservedUntil &&
+    seat.reservedUntil <= now
+  ) {
+    seat.status = "available";
+    seat.reservedBy = null;
+    seat.reservedUntil = null;
+  }
+});
+
+await trip.save();
       return res.status(statuscode.OK).json({
         success: true,
         message: "All seats are showing",

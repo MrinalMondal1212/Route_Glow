@@ -61,8 +61,8 @@ const Bussection = () => {
                   <div>
                     <img
                       src={
-                        bus.destinationImage?.startsWith("http")
-                          ? bus.destinationImage
+                        bus.busImage?.startsWith("http")
+                          ? bus.busImage
                           : minibus
                       }
                       alt={bus.busName || "Bus"}
@@ -123,12 +123,12 @@ const Bussection = () => {
                   </div>
 
                   <div className="px-5 pb-5 pt-2">
-                    <NavLink
+                    {/* <NavLink
                       to={`/buses/${bus._id}`}
                       className="w-full inline-flex justify-center items-center rounded-full font-bold text-sm py-2.5 px-4 bg-[#1DB954] hover:bg-[#1ED760] text-black transition-colors"
                     >
                       View Details
-                    </NavLink>
+                    </NavLink> */}
                   </div>
                 </div>
               );

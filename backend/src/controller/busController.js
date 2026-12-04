@@ -83,7 +83,7 @@ async createBus(req, res) {
       description,
       source,
       destination,
-      amenities: amenities || [],
+      amenities: amenities ? JSON.parse(amenities) : [],
       busImage: busImageUrl,
       destinationImage: destinationImageUrl,
     });

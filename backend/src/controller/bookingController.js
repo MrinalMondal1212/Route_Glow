@@ -4,6 +4,12 @@ const crypto = require("crypto");
 const tripModel = require("../models/trip");
 const bookingModel = require("../models/booking");
 const statuscode = require("../utils/statuscode");
+const Razorpay = require("razorpay");
+
+const razorpay = new Razorpay({
+  key_id: process.env.RAZORPAY_KEY_ID,
+  key_secret: process.env.RAZORPAY_KEY_SECRET,
+});
 
 const bookingController = {
   async createBooking(req, res) {
@@ -174,27 +180,29 @@ const bookingController = {
   },
   //get coustomer all bookings
   async getBookings(req, res) {
-    try {
-      const userId = req.user.id;
-      if (req.user.role !== "user") {
-        return res.status(statuscode.FORBIDDEN).json({
-          success: false,
-          message: "only authenticate coustomer can get their all bookings",
-        });
-      }
-      const get = await bookingModel.find({ userId });
-      return res.status(statuscode.OK).json({
-        success: true,
-        message: "Showing all bookings",
-        data: get,
-      });
-    } catch (error) {
-      return res.status(statuscode.SERVER_ERROR).json({
-        success: false,
-        message: "internal server error",
-      });
-    }
-  },
+  try {
+    const bookings = await bookingModel
+      .find({ userId: req.user.id })
+      .populate({
+        path: "tripId",
+        populate: {
+          path: "busId",
+        },
+      })
+      .sort({ createdAt: -1 });
+
+    return res.status(statuscode.OK).json({
+      success: true,
+      data: bookings,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(statuscode.SERVER_ERROR).json({
+      success: false,
+      message: "Unable to fetch bookings",
+    });
+  }
+},
   //get booking by id
   async getbookingbyId(req, res) {
     try {
@@ -227,97 +235,308 @@ const bookingController = {
     }
   },
   // cancel booking
-  
 
-async cancelBooking(req, res) {
-  try {
-    const bookingId = req.params.id;
-    const userId = req.user.id;
+  async cancelBooking(req, res) {
+    try {
+      const bookingId = req.params.id;
+      const userId = req.user.id;
 
-    // Customer validation
-    if (req.user.role !== "user") {
-      return res.status(statuscode.FORBIDDEN).json({
-        success: false,
-        message: "Only customers can cancel bookings"
-      });
-    }
-
-    // Find booking
-    const cancel = await bookingModel.findOne({
-      _id: bookingId,
-      userId: userId
-    });
-
-    if (!cancel) {
-      return res.status(statuscode.NOT_FOUND).json({
-        success: false,
-        message: "Booking not found"
-      });
-    }
-
-    // Check booking status
-    if (cancel.bookingStatus !== "confirmed") {
-      return res.status(statuscode.BAD_REQUEST).json({
-        success: false,
-        message: "Booking is already cancelled"
-      });
-    }
-
-    // Find trip
-    const trip = await tripModel.findById(cancel.tripId);
-
-    if (!trip) {
-      return res.status(statuscode.NOT_FOUND).json({
-        success: false,
-        message: "Trip not found"
-      });
-    }
-
-    // Release seats
-    for (const seatNumber of cancel.seats) {
-      const seat = trip.seats.find(
-        item => item.seatNumber === seatNumber
-      );
-
-      if (!seat || seat.status !== "booked") {
-        return res.status(statuscode.CONFLICT).json({
+      // Customer validation
+      if (req.user.role !== "user") {
+        return res.status(statuscode.FORBIDDEN).json({
           success: false,
-          message: `Seat ${seatNumber} is not booked`
+          message: "Only customers can cancel bookings",
         });
       }
 
-      seat.status = "available";
-      seat.reservedBy = null;
-      seat.reservedUntil = null;
+      // Find booking
+      const cancel = await bookingModel.findOne({
+        _id: bookingId,
+        userId: userId,
+      });
+
+      if (!cancel) {
+        return res.status(statuscode.NOT_FOUND).json({
+          success: false,
+          message: "Booking not found",
+        });
+      }
+
+      // Check booking status
+      if (cancel.bookingStatus !== "confirmed") {
+        return res.status(statuscode.BAD_REQUEST).json({
+          success: false,
+          message: "Booking is already cancelled",
+        });
+      }
+
+      // Find trip
+      const trip = await tripModel.findById(cancel.tripId);
+
+      if (!trip) {
+        return res.status(statuscode.NOT_FOUND).json({
+          success: false,
+          message: "Trip not found",
+        });
+      }
+
+      // Release seats
+      for (const seatNumber of cancel.seats) {
+        const seat = trip.seats.find((item) => item.seatNumber === seatNumber);
+
+        if (!seat || seat.status !== "booked") {
+          return res.status(statuscode.CONFLICT).json({
+            success: false,
+            message: `Seat ${seatNumber} is not booked`,
+          });
+        }
+
+        seat.status = "available";
+        seat.reservedBy = null;
+        seat.reservedUntil = null;
+      }
+
+      // Restore available seats
+      trip.availableSeats += cancel.seats.length;
+
+      await trip.save();
+
+      // Update booking
+      cancel.bookingStatus = "cancelled";
+
+      await cancel.save();
+
+      return res.status(statuscode.OK).json({
+        success: true,
+        message: "Booking cancelled successfully",
+        data: cancel,
+      });
+    } catch (error) {
+      console.log(error);
+
+      return res.status(statuscode.SERVER_ERROR).json({
+        success: false,
+        message: "Internal server error",
+      });
     }
+  },
+  //create order
 
-    // Restore available seats
-    trip.availableSeats += cancel.seats.length;
+  async createOrder(req, res) {
+    try {
+      const userId = req.user.id;
+      const { tripId, seats } = req.body;
 
-    await trip.save();
+      if (req.user.role !== "user") {
+        return res.status(statuscode.FORBIDDEN).json({
+          success: false,
+          message: "Only customers can make payments",
+        });
+      }
 
-    // Update booking
-    cancel.bookingStatus = "cancelled";
+      if (
+        !mongoose.isValidObjectId(tripId) ||
+        !Array.isArray(seats) ||
+        seats.length === 0
+      ) {
+        return res.status(statuscode.BAD_REQUEST).json({
+          success: false,
+          message: "Invalid trip or seat details",
+        });
+      }
 
-    await cancel.save();
+      const selectedSeats = seats.map(Number);
 
-    return res.status(statuscode.OK).json({
-      success: true,
-      message: "Booking cancelled successfully",
-      data: cancel
-    });
+      if (
+        selectedSeats.some((seat) => !Number.isInteger(seat) || seat < 1) ||
+        new Set(selectedSeats).size !== selectedSeats.length
+      ) {
+        return res.status(statuscode.BAD_REQUEST).json({
+          success: false,
+          message: "Invalid or duplicate seats",
+        });
+      }
 
-  } catch (error) {
-    console.log(error);
+      const trip = await tripModel.findOne({
+        _id: tripId,
+        isDeleted: false,
+        isActive: true,
+      });
 
-    return res.status(statuscode.SERVER_ERROR).json({
-      success: false,
-      message: "Internal server error"
-    });
-  }
-}
+      if (!trip) {
+        return res.status(statuscode.NOT_FOUND).json({
+          success: false,
+          message: "Trip not found",
+        });
+      }
 
+      // Check that all seats are reserved by this customer
+      for (const seatNumber of selectedSeats) {
+        const seat = trip.seats.find((item) => item.seatNumber === seatNumber);
 
+        if (
+          !seat ||
+          seat.status !== "reserved" ||
+          String(seat.reservedBy) !== String(userId) ||
+          !seat.reservedUntil ||
+          seat.reservedUntil <= new Date()
+        ) {
+          return res.status(statuscode.CONFLICT).json({
+            success: false,
+            message: `Seat ${seatNumber} is not reserved by you`,
+          });
+        }
+      }
+
+      // Razorpay accepts amount in paise
+      const totalAmount = trip.fare * selectedSeats.length;
+
+      const order = await razorpay.orders.create({
+        amount: Math.round(totalAmount * 100),
+        currency: "INR",
+        receipt: "RG-" + Date.now(),
+        notes: {
+          userId: String(userId),
+          tripId: String(tripId),
+          seats: selectedSeats.join(","),
+        },
+      });
+
+      return res.status(statuscode.OK).json({
+        success: true,
+        message: "Payment order created",
+        data: order,
+      });
+    } catch (error) {
+      console.log(error);
+
+      return res.status(statuscode.SERVER_ERROR).json({
+        success: false,
+        message: "Unable to create payment order",
+      });
+    }
+  },
+  //verify payment
+
+  async verifyPayment(req, res) {
+    try {
+      const {
+        razorpay_order_id,
+        razorpay_payment_id,
+        razorpay_signature,
+        tripId,
+        seats,
+        passengers,
+      } = req.body;
+
+      // Verify payment signature
+      const generatedSignature = crypto
+        .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+        .update(razorpay_order_id + "|" + razorpay_payment_id)
+        .digest("hex");
+
+      if (generatedSignature !== razorpay_signature) {
+        return res.status(statuscode.BAD_REQUEST).json({
+          success: false,
+          message: "Payment verification failed",
+        });
+      }
+
+      // Get trip
+      const trip = await tripModel.findOne({
+        _id: tripId,
+        isDeleted: false,
+        isActive: true,
+      });
+
+      if (!trip) {
+        return res.status(statuscode.NOT_FOUND).json({
+          success: false,
+          message: "Trip not found",
+        });
+      }
+
+      const selectedSeats = seats.map(Number);
+
+      // Check passengers
+      if (
+        !Array.isArray(passengers) ||
+        passengers.length !== selectedSeats.length
+      ) {
+        return res.status(statuscode.BAD_REQUEST).json({
+          success: false,
+          message: "Invalid passenger details",
+        });
+      }
+
+      // Check reserved seats
+      for (const seatNumber of selectedSeats) {
+        const seat = trip.seats.find((item) => item.seatNumber === seatNumber);
+
+        if (
+          !seat ||
+          seat.status !== "reserved" ||
+          String(seat.reservedBy) !== String(req.user.id) ||
+          !seat.reservedUntil ||
+          seat.reservedUntil <= new Date()
+        ) {
+          return res.status(statuscode.CONFLICT).json({
+            success: false,
+            message: `Seat ${seatNumber} reservation expired`,
+          });
+        }
+      }
+
+      // Mark seats as booked
+      for (const seatNumber of selectedSeats) {
+        const seat = trip.seats.find((item) => item.seatNumber === seatNumber);
+
+        seat.status = "booked";
+        seat.reservedBy = null;
+        seat.reservedUntil = null;
+      }
+
+      trip.availableSeats -= selectedSeats.length;
+      await trip.save();
+
+      // Calculate amount
+      const totalAmount = trip.fare * selectedSeats.length;
+
+      // Create booking
+      const booking = await bookingModel.create({
+        userId: req.user.id,
+        tripId,
+        seats: selectedSeats,
+
+        passengers: passengers.map((p) => ({
+          name: p.name,
+          age: p.age,
+          gender:
+            p.gender.toLowerCase() === "other"
+              ? "others"
+              : p.gender.toLowerCase(),
+          seatNumber: Number(p.seat || p.seatNumber),
+        })),
+
+        totalAmount,
+        bookingReference: "RG-" + Date.now(),
+        bookingStatus: "confirmed",
+      });
+
+      return res.status(statuscode.OK).json({
+        success: true,
+        message: "Payment successful and booking confirmed",
+        data: booking,
+      });
+    } catch (error) {
+      console.log(error);
+
+      return res.status(statuscode.SERVER_ERROR).json({
+        success: false,
+        message: "Payment verification failed",
+      });
+    }
+  },
 };
 
 module.exports = bookingController;

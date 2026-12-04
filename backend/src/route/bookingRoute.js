@@ -34,6 +34,24 @@ route.post(
   auth.verifyToken,
   bookingcontroller.createBooking
 );
+// Create Razorpay Order
+route.post(
+  "/booking/create-order",
+  auth.verifyToken,
+  bookingcontroller.createOrder
+);
+
+// Verify Razorpay Payment
+route.post(
+  "/booking/verify-payment",
+  auth.verifyToken,
+  bookingcontroller.verifyPayment
+);
+route.post(
+  "/booking/create-order",
+  auth.verifyToken,
+  bookingcontroller.createOrder
+);
 
 /**
  * @swagger

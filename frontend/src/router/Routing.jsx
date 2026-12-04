@@ -22,6 +22,11 @@ import EditBus from "@/components/company/EditBus";
 import UpdateBus from "@/pages/company/UpdateBus";
 import EditTrips from "@/pages/company/EditTrips";
 import UpdateTrips from "@/pages/company/UpdateTrips";
+import ReviewBooking from "@/pages/ReviewBooking";
+import Payment from "@/pages/Payment";
+import MyBookings from "@/pages/MyBookings";
+import Services from "@/pages/Services";
+import Contact from "@/pages/Contact";
 
 const Routing = createBrowserRouter([
   {
@@ -44,6 +49,26 @@ const Routing = createBrowserRouter([
         path: "passenger-details",
         element: <PassengerDetails />,
       },
+      {
+        path: "review-booking",
+        element : <ReviewBooking/>
+      },
+      {
+        path: "payment",
+        element : <Payment/>
+      },
+      {
+        path: "my-bookings",
+        element : <MyBookings/>
+      },
+      {
+        path: "services",
+        element : <Services/>
+      },
+      {
+        path: "contact",
+        element : <Contact/>
+      }
     ],
   },
   {

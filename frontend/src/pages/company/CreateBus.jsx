@@ -65,36 +65,46 @@ const CreateBus = () => {
     });
   };
   // we have to append all the data
-  const onSubmit = async (data) => {
-    const formData = new FormData();
-    formData.append("busName", data.busName);
-    formData.append("busNumber", data.busNumber);
-    formData.append("busType", data.busType);
-    formData.append("category", data.category);
-    formData.append("source", data.source);
-    formData.append("destination", data.destination);
-    formData.append("description", data.description);
-    formData.append("totalSeats", data.totalSeats);
-    formData.append("amenities", JSON.stringify(data.busName));
-    formData.append("busImage", data.busImage);
-    formData.append("destinationImage", data.destinationImage);
-    //now we will send the value through redux
-    try {
-      const result = await dispatch(createBus(formData)).unwrap();
+ const onSubmit = async (data) => {
+  const formData = new FormData();
 
-      toast.success(result.message || "Bus created Successfully");
-      reset();
-      setAmenities([]);
-      setBusImage(null);
-      setDestinationImage(null);
-      setBusPreview(null);
-      setDestinationPreview(null);
-      busImageRef.current.value = "";
-      destinationImageRef.current.value = "";
-    } catch (error) {
-      toast.error(error || "Failed to create bus");
-    }
-  };
+  formData.append("busName", data.busName);
+  formData.append("busNumber", data.busNumber);
+  formData.append("busType", data.busType);
+  formData.append("category", data.category);
+  formData.append("source", data.source);
+  formData.append("destination", data.destination);
+  formData.append("description", data.description);
+  formData.append("totalSeats", data.totalSeats);
+
+  formData.append("amenities", JSON.stringify(amenities));
+
+  if (busImage) {
+    formData.append("busImage", busImage);
+  }
+
+  if (destinationImage) {
+    formData.append("destinationImage", destinationImage);
+  }
+
+  try {
+    const result = await dispatch(createBus(formData)).unwrap();
+
+    toast.success(result.message || "Bus created successfully");
+
+    reset();
+    setAmenities([]);
+    setBusImage(null);
+    setDestinationImage(null);
+    setBusPreview(null);
+    setDestinationPreview(null);
+
+    busImageRef.current.value = "";
+    destinationImageRef.current.value = "";
+  } catch (error) {
+    toast.error(error || "Failed to create bus");
+  }
+};
 
   return (
     <div className="max-w-6xl mx-auto pb-10">
